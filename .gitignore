@@ -1,0 +1,7 @@
+.venv/
+.idea/
+.env
+.postgres/
+__pycache__/
+*.pyc
+.DS_Store
