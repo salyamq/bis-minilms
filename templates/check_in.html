@@ -1,0 +1,19 @@
+{% extends 'base.html' %}
+{% block content %}
+{% if courses %}{% include 'context_selector.html' %}{% endif %}
+{% if lesson %}
+<section class="panel check-in-panel">
+  <div class="panel-heading"><h2>Student check-in</h2><span class="window-badge {{ window_state }}">{% if window_state == 'open' %}Open{% elif window_state == 'scheduled' %}Scheduled{% else %}Closed{% endif %}</span></div>
+  {% if window_form.errors %}<div class="notice error" role="alert">{{ window_form.errors }}</div>{% endif %}
+  {% if window_state == 'open' or window_state == 'scheduled' %}
+  <div class="window-details"><span class="muted">{% if window_state == 'open' %}Closes in{% else %}Opens in{% endif %}</span><strong class="countdown" data-countdown="{% if window_state == 'open' %}{{ lesson.check_in_closes_at|date:'c' }}{% else %}{{ lesson.check_in_opens_at|date:'c' }}{% endif %}">—</strong><p>{{ lesson.check_in_opens_at|date:'M j, H:i' }} – {{ lesson.check_in_closes_at|date:'M j, H:i' }} · Almaty (UTC+5)</p></div>
+  <form method="post">{% csrf_token %}<button class="button danger" type="submit" name="action" value="close_check_in">{% if window_state == 'scheduled' %}Cancel window{% else %}Close check-in{% endif %}</button></form>
+  {% else %}
+  <form method="post" id="window-form" class="window-form" data-edit-form {% if window_form.is_bound %}data-unsaved{% endif %}>{% csrf_token %}<input type="hidden" name="action" value="open_check_in">
+    <div class="form-fields"><div class="form-field"><label for="{{ window_form.starts_at.id_for_label }}">Start time <span class="muted">(optional)</span></label>{{ window_form.starts_at }}<small>Leave empty to open now · Almaty (UTC+5)</small></div><div class="form-field"><label for="{{ window_form.duration.id_for_label }}">Duration (minutes)</label>{{ window_form.duration }}<small>1–240 minutes</small></div></div>
+    <button class="button" type="submit">Open check-in</button>
+  </form>
+  {% endif %}
+</section>
+{% else %}{% include 'empty_course.html' %}{% endif %}
+{% endblock %}

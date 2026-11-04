@@ -1,0 +1,16 @@
+<section class="context-bar" aria-label="Course and lesson selection">
+  <form method="get" action="{% url section %}" class="context-field" data-selector-form>
+    <label for="course-select">Course</label>
+    <div class="select-row"><select id="course-select" name="course" data-auto-submit>
+      {% if role == 'student' and section != 'journal' %}<option value="">All courses</option>{% endif %}
+      {% for item in courses %}<option value="{{ item.pk }}" {% if item.pk == course.pk %}selected{% endif %}>{{ item.course_code }} · {{ item.course_title }}</option>{% endfor %}
+    </select><button class="button secondary selector-submit" type="submit">Open course</button></div>
+  </form>
+  {% if lesson %}
+  <form method="get" action="{% url section %}" class="context-field lesson-field" data-selector-form>
+    <input type="hidden" name="course" value="{{ course.pk }}">
+    <label for="lesson-select">Lesson</label>
+    <div class="select-row"><select id="lesson-select" name="lesson" data-auto-submit>{% for item in lessons %}<option value="{{ item.pk }}" {% if item.pk == lesson.pk %}selected{% endif %}>{{ item.lesson_date|date:'M j, Y' }} · {{ item.topic }}</option>{% endfor %}</select><button class="button secondary selector-submit" type="submit">Open lesson</button></div>
+  </form>
+  {% endif %}
+</section>

@@ -1,0 +1,7 @@
+{% extends 'base.html' %}
+{% block title %}Sign in{% endblock %}
+{% block body %}
+<main class="login-layout"><div class="login-card"><a class="brand" href="{% url 'login' %}"><span class="brand-icon">m</span>MiniLMS</a><h1>Sign in</h1>
+{% if form.errors %}<div class="notice error" role="alert">Incorrect username or password.</div>{% endif %}
+<form method="post">{% csrf_token %}<div class="form-field"><label for="id_username">Username</label><input id="id_username" name="username" value="{{ form.username.value|default:'' }}" autocomplete="username" required autofocus maxlength="150"></div><div class="form-field"><label for="id_password">Password</label><input id="id_password" name="password" type="password" autocomplete="current-password" required></div><input type="hidden" name="next" value="{{ next }}"><button class="button" type="submit">Sign in</button></form></div></main>
+{% endblock %}
