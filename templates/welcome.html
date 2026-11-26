@@ -1,0 +1,14 @@
+{% extends 'base.html' %}
+{% load i18n %}
+{% block title %}{% translate "Welcome" %}{% endblock %}
+{% block body %}
+<main class="public-layout">
+  <header class="public-header"><a class="brand" href="{% url 'welcome' %}">minilms</a>{% include 'preferences.html' %}</header>
+  <section class="welcome-card">
+    <span class="course-code">MiniLMS</span>
+    <h1>{% translate "Your courses in one place" %}</h1>
+    <p>{% translate "Check your schedule, record attendance, and follow academic progress." %}</p>
+    <a class="button" href="{% url 'login' %}">{% translate "Sign in" %}<svg class="icon" aria-hidden="true"><use href="#i-arrow"/></svg></a>
+  </section>
+</main>
+{% endblock %}

@@ -1,0 +1,15 @@
+{% load i18n %}
+<div class="table-scroll"><table>
+  <thead><tr><th scope="col">{% translate "Date" %}</th><th scope="col">{% translate "Time" %}</th><th scope="col">{% translate "Course & lesson" %}</th><th scope="col">{% translate "Room" %}</th>{% if role == 'teacher' %}<th scope="col">{% translate "Attendance" %}</th>{% endif %}</tr></thead>
+  <tbody>
+  {% for entry in entries %}
+  <tr>
+    <td class="date-cell">{{ entry.lesson.lesson_date|date:"DATE_FORMAT" }}</td>
+    <td class="date-cell">{{ entry.starts_at|time:"H:i" }}–{{ entry.ends_at|time:"H:i" }}</td>
+    <th scope="row"><strong>{{ entry.lesson.course.course_code }} · {{ entry.lesson.course.course_title }}</strong><small>{{ entry.lesson.topic }}</small></th>
+    <td>{{ entry.lesson.room }}</td>
+    {% if role == 'teacher' %}<td><a class="text-link" href="{% url 'lesson_attendance' entry.lesson_id %}">{% translate "Open lesson" %}</a></td>{% endif %}
+  </tr>
+  {% empty %}<tr><td colspan="{% if role == 'teacher' %}5{% else %}4{% endif %}" class="empty">{% translate "No scheduled lessons." %}</td></tr>{% endfor %}
+  </tbody>
+</table></div>

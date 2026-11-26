@@ -1,0 +1,43 @@
+{% extends 'base.html' %}
+{% load i18n l10n %}
+{% block page_actions %}<a class="button secondary" href="{% url 'rooms' %}">{% translate "Room availability" %}</a>{% endblock %}
+{% block content %}
+<section class="table-card weekly-schedule">
+  <div class="table-heading schedule-heading">
+    <div><h2>{% translate "Class schedule" %}</h2><p class="muted">{{ person.full_name }} · {% translate "Almaty time" %}</p></div>
+    <div class="week-navigation">
+      <a class="button secondary week-arrow" href="?week={{ previous_week|date:'Y-m-d' }}" aria-label="{% translate 'Previous week' %}">←</a>
+      <strong>{{ week_start|date:"d.m.Y" }} – {{ week_end|date:"d.m.Y" }}</strong>
+      <a class="button secondary week-arrow" href="?week={{ next_week|date:'Y-m-d' }}" aria-label="{% translate 'Next week' %}">→</a>
+      <a class="button secondary" href="{% url 'schedule' %}">{% translate "This week" %}</a>
+    </div>
+  </div>
+  <form class="week-picker" method="get">
+    <label for="schedule-week">{% translate "Choose a date" %}</label>
+    <input id="schedule-week" name="week" type="date" value="{{ week_start|date:'Y-m-d' }}" required>
+    <button class="button secondary" type="submit">{% translate "Show week" %}</button>
+  </form>
+  {% if not has_lessons %}<p class="table-note">{% translate "No scheduled lessons this week." %}</p>{% endif %}
+  <div class="table-scroll" tabindex="0" aria-label="{% translate 'Weekly timetable' %}">
+    <div class="timetable">
+      <div class="timetable-corner">{% translate "Time" %}</div>
+      {% for day in days %}<div class="timetable-day-heading {% if day.is_today %}is-today{% endif %}" {% if day.is_today %}aria-current="date"{% endif %}>
+        <strong>{{ day.date|date:"D" }}</strong><span>{{ day.date|date:"d.m" }}</span>
+      </div>{% endfor %}
+      <div class="timetable-hours" style="height: {{ calendar_height|unlocalize }}px">
+        {% for hour in hours %}<span style="top: {{ hour.top|unlocalize }}px">{{ hour.label }}</span>{% endfor %}
+      </div>
+      {% for day in days %}<div class="timetable-day {% if day.is_today %}is-today{% endif %}" style="height: {{ calendar_height|unlocalize }}px" aria-label="{{ day.date|date:'DATE_FORMAT' }}">
+        {% for event in day.events %}
+        <article class="timetable-lesson" style="top: {{ event.top|unlocalize }}px; height: {{ event.height|unlocalize }}px; left: {{ event.left|unlocalize }}%; width: {{ event.width|unlocalize }}%" title="{{ event.entry.lesson.course }} · {{ event.entry.lesson.topic }} · {{ event.entry.lesson.course.teacher.full_name }} · {% translate 'Room' %} {{ event.entry.lesson.room }}">
+          <strong>{% if role == 'teacher' %}<a href="{% url 'lesson_attendance' event.entry.lesson_id %}">{{ event.entry.lesson.course.course_code }} · {{ event.entry.lesson.course.course_title }}</a>{% else %}{{ event.entry.lesson.course.course_code }} · {{ event.entry.lesson.course.course_title }}{% endif %}</strong>
+          <span>{{ event.entry.starts_at|time:"H:i" }}–{{ event.entry.ends_at|time:"H:i" }} · <span class="sr-only">{% translate "Room" %}</span>{{ event.entry.lesson.room }}</span>
+          <span>{{ event.entry.lesson.course.teacher.full_name }}</span>
+          <span class="sr-only">{{ event.entry.lesson.topic }}</span>
+        </article>
+        {% endfor %}
+      </div>{% endfor %}
+    </div>
+  </div>
+</section>
+{% endblock %}

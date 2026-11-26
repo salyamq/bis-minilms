@@ -1,0 +1,6 @@
+{% load i18n %}
+{% if absence.warning %}
+<p class="absence-warning"><strong>{% translate "Attendance warning" %}</strong>
+  {% blocktranslate with percentage=absence.percentage|floatformat:'-1' %}{{ percentage }}% of marked lessons missed (threshold 30%).{% endblocktranslate %}
+</p>
+{% endif %}

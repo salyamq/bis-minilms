@@ -1,8 +1,15 @@
 from django.conf import settings
 from django.core.exceptions import ValidationError
-from django.core.validators import MaxValueValidator
+from django.core.validators import MaxValueValidator, MinValueValidator
 from django.db import models
 from django.utils import timezone
+from django.utils.translation import gettext_lazy as _
+from pathlib import Path
+from uuid import uuid4
+
+
+def learning_upload(instance, filename):
+    return f"learning/{uuid4().hex}{Path(filename).suffix.lower()}"
 
 
 class Person(models.Model):
@@ -38,32 +45,65 @@ class Course(models.Model):
     course_title = models.CharField(max_length=120)
     teacher = models.ForeignKey(Teacher, on_delete=models.PROTECT, related_name="courses")
     semester = models.CharField(max_length=20)
+    credits = models.PositiveSmallIntegerField(default=5)
 
     class Meta:
         db_table = "courses"
         ordering = ["course_code"]
+        constraints = [models.CheckConstraint(condition=models.Q(credits__gt=0), name="positive_course_credits")]
 
     def __str__(self):
         return f"{self.course_code} · {self.course_title}"
 
 
+class CourseGradingPlan(models.Model):
+    course = models.OneToOneField(Course, on_delete=models.CASCADE, related_name="grading_plan")
+    midterm_one = models.PositiveSmallIntegerField(validators=[MinValueValidator(1)])
+    midterm_two = models.PositiveSmallIntegerField(validators=[MinValueValidator(1)])
+    assignments = models.PositiveSmallIntegerField()
+    final_exam = models.PositiveSmallIntegerField(validators=[MinValueValidator(1)])
+    videos = models.PositiveSmallIntegerField()
+
+    class Meta:
+        constraints = [models.CheckConstraint(
+            condition=models.Q(
+                midterm_one__gt=0, midterm_two__gt=0, final_exam__gt=0,
+                midterm_one=100 - models.F("midterm_two") - models.F("assignments")
+                - models.F("final_exam") - models.F("videos"),
+            ),
+            name="course_grading_plan_totals_100",
+        )]
+
+
 class Enrollment(models.Model):
     class Status(models.TextChoices):
-        ACTIVE = "Active", "Active"
-        WITHDRAWN = "Withdrawn", "Withdrawn"
-        COMPLETED = "Completed", "Completed"
+        ACTIVE = "Active", _("Active")
+        WITHDRAWN = "Withdrawn", _("Withdrawn")
+        COMPLETED = "Completed", _("Completed")
 
     enrollment_id = models.AutoField(primary_key=True)
     student = models.ForeignKey(Student, on_delete=models.CASCADE, related_name="enrollments")
     course = models.ForeignKey(Course, on_delete=models.CASCADE, related_name="enrollments")
     enrolled_on = models.DateField()
     enrollment_status = models.CharField(max_length=12, choices=Status, default=Status.ACTIVE)
+    final_score = models.PositiveSmallIntegerField(null=True, blank=True, validators=[MaxValueValidator(100)])
+    midterm_one_score = models.PositiveSmallIntegerField(null=True, blank=True, validators=[MaxValueValidator(100)])
+    midterm_two_score = models.PositiveSmallIntegerField(null=True, blank=True, validators=[MaxValueValidator(100)])
+    final_exam_score = models.PositiveSmallIntegerField(null=True, blank=True, validators=[MaxValueValidator(100)])
 
     class Meta:
         db_table = "enrollments"
         constraints = [
             models.UniqueConstraint(fields=["student", "course"], name="unique_student_course"),
             models.CheckConstraint(condition=models.Q(enrollment_status__in=["Active", "Withdrawn", "Completed"]), name="valid_enrollment_status"),
+            models.CheckConstraint(
+                condition=models.Q(final_score__isnull=True) | models.Q(final_score__range=(0, 100)),
+                name="valid_final_score",
+            ),
+            models.CheckConstraint(
+                condition=models.Q(midterm_one_score__lte=100, midterm_two_score__lte=100, final_exam_score__lte=100),
+                name="valid_semester_component_scores",
+            ),
         ]
 
 
@@ -103,11 +143,24 @@ class Lesson(models.Model):
         return "open" if now < self.check_in_closes_at else "closed"
 
 
+class Schedule(models.Model):
+    lesson = models.OneToOneField(Lesson, on_delete=models.CASCADE, related_name="schedule")
+    starts_at = models.TimeField()
+    ends_at = models.TimeField()
+
+    class Meta:
+        db_table = "schedule"
+        ordering = ["lesson__lesson_date", "starts_at", "pk"]
+        constraints = [
+            models.CheckConstraint(condition=models.Q(ends_at__gt=models.F("starts_at")), name="valid_schedule_times"),
+        ]
+
+
 class AttendanceRecord(models.Model):
     class Status(models.TextChoices):
-        PRESENT = "Present", "Present"
-        ABSENT = "Absent", "Absent"
-        LATE = "Late", "Late"
+        PRESENT = "Present", _("Present")
+        ABSENT = "Absent", _("Absent")
+        LATE = "Late", _("Late")
 
     attendance_id = models.AutoField(primary_key=True)
     enrollment = models.ForeignKey(Enrollment, on_delete=models.CASCADE, related_name="attendance_records")
@@ -124,7 +177,7 @@ class AttendanceRecord(models.Model):
 
     def clean(self):
         if self.enrollment_id and self.lesson_id and self.enrollment.course_id != self.lesson.course_id:
-            raise ValidationError("The enrollment and lesson must belong to the same course.")
+            raise ValidationError(_("The enrollment and lesson must belong to the same course."))
 
     def save(self, *args, **kwargs):
         self.full_clean()
@@ -146,8 +199,181 @@ class Grade(models.Model):
 
     def clean(self):
         if self.enrollment_id and self.lesson_id and self.enrollment.course_id != self.lesson.course_id:
-            raise ValidationError("The enrollment and lesson must belong to the same course.")
+            raise ValidationError(_("The enrollment and lesson must belong to the same course."))
 
     def save(self, *args, **kwargs):
         self.full_clean()
         return super().save(*args, **kwargs)
+
+
+class AccountSettings(models.Model):
+    user = models.OneToOneField(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="lms_settings")
+    avatar = models.FileField(upload_to=learning_upload, blank=True)
+    bio = models.TextField(max_length=1000, blank=True)
+    group = models.CharField(max_length=60, blank=True)
+    notify_assignments = models.BooleanField(default=True)
+    notify_grades = models.BooleanField(default=True)
+    notify_deadlines = models.BooleanField(default=True)
+
+
+class VideoLecture(models.Model):
+    lesson = models.OneToOneField(Lesson, on_delete=models.CASCADE, related_name="video")
+    title = models.CharField(max_length=150)
+    description = models.TextField(blank=True)
+    file = models.FileField(upload_to=learning_upload)
+    duration_seconds = models.PositiveIntegerField()
+
+    class Meta:
+        ordering = ["lesson__lesson_date", "lesson_id"]
+        constraints = [models.CheckConstraint(condition=models.Q(duration_seconds__gt=0), name="positive_video_duration")]
+
+
+class QuizQuestion(models.Model):
+    video = models.ForeignKey(VideoLecture, on_delete=models.CASCADE, related_name="questions")
+    position = models.PositiveSmallIntegerField()
+    text = models.CharField(max_length=500)
+    option_1 = models.CharField(max_length=300)
+    option_2 = models.CharField(max_length=300)
+    option_3 = models.CharField(max_length=300)
+    option_4 = models.CharField(max_length=300)
+    correct_option = models.PositiveSmallIntegerField(validators=[MaxValueValidator(4)])
+
+    class Meta:
+        ordering = ["position", "pk"]
+        constraints = [
+            models.UniqueConstraint(fields=["video", "position"], name="unique_video_question_position"),
+            models.CheckConstraint(condition=models.Q(correct_option__range=(1, 4)), name="valid_quiz_answer"),
+        ]
+
+
+class VideoProgress(models.Model):
+    enrollment = models.ForeignKey(Enrollment, on_delete=models.CASCADE, related_name="video_progress")
+    video = models.ForeignKey(VideoLecture, on_delete=models.CASCADE, related_name="progress")
+    watched_seconds = models.FloatField(default=0)
+    last_position = models.FloatField(default=0)
+    last_ping_at = models.DateTimeField(null=True, blank=True)
+    watched_at = models.DateTimeField(null=True, blank=True)
+
+    def clean(self):
+        if self.enrollment_id and self.video_id and self.enrollment.course_id != self.video.lesson.course_id:
+            raise ValidationError(_("The enrollment and video must belong to the same course."))
+
+    def save(self, *args, **kwargs):
+        self.full_clean()
+        return super().save(*args, **kwargs)
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(fields=["enrollment", "video"], name="unique_video_progress"),
+            models.CheckConstraint(condition=models.Q(watched_seconds__gte=0, last_position__gte=0), name="positive_video_progress"),
+        ]
+
+
+class QuizAttempt(models.Model):
+    enrollment = models.ForeignKey(Enrollment, on_delete=models.CASCADE, related_name="quiz_attempts")
+    video = models.ForeignKey(VideoLecture, on_delete=models.CASCADE, related_name="attempts")
+    correct_answers = models.PositiveSmallIntegerField()
+    total_questions = models.PositiveSmallIntegerField()
+    answers = models.JSONField(default=dict)
+    submitted_at = models.DateTimeField(auto_now_add=True)
+
+    def clean(self):
+        if self.enrollment_id and self.video_id and self.enrollment.course_id != self.video.lesson.course_id:
+            raise ValidationError(_("The enrollment and video must belong to the same course."))
+
+    def save(self, *args, **kwargs):
+        self.full_clean()
+        return super().save(*args, **kwargs)
+
+    class Meta:
+        ordering = ["-submitted_at", "-pk"]
+        constraints = [models.CheckConstraint(
+            condition=models.Q(total_questions__gt=0, correct_answers__lte=models.F("total_questions")),
+            name="valid_quiz_result",
+        )]
+
+    @property
+    def passed(self):
+        return self.correct_answers * 2 >= self.total_questions
+
+    @property
+    def percentage(self):
+        return round(100 * self.correct_answers / self.total_questions, 1)
+
+
+class Assignment(models.Model):
+    course = models.ForeignKey(Course, on_delete=models.CASCADE, related_name="assignments")
+    title = models.CharField(max_length=150)
+    description = models.TextField()
+    due_at = models.DateTimeField()
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["due_at", "pk"]
+
+
+class Submission(models.Model):
+    assignment = models.ForeignKey(Assignment, on_delete=models.CASCADE, related_name="submissions")
+    enrollment = models.ForeignKey(Enrollment, on_delete=models.CASCADE, related_name="submissions")
+    text = models.TextField(blank=True, max_length=20000)
+    submitted_at = models.DateTimeField(default=timezone.now)
+    score = models.PositiveSmallIntegerField(null=True, blank=True, validators=[MaxValueValidator(100)])
+    feedback = models.TextField(blank=True, max_length=5000)
+    reviewed_at = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(fields=["assignment", "enrollment"], name="unique_assignment_submission"),
+            models.CheckConstraint(condition=models.Q(score__isnull=True) | models.Q(score__range=(0, 100)), name="valid_submission_score"),
+        ]
+
+    @property
+    def status(self):
+        if self.reviewed_at:
+            return _("Reviewed")
+        return _("Submitted late") if self.submitted_at > self.assignment.due_at else _("Submitted")
+
+    def clean(self):
+        if self.enrollment_id and self.assignment_id and self.enrollment.course_id != self.assignment.course_id:
+            raise ValidationError(_("The enrollment and assignment must belong to the same course."))
+
+    def save(self, *args, **kwargs):
+        self.full_clean()
+        return super().save(*args, **kwargs)
+
+
+class LearningFile(models.Model):
+    course = models.ForeignKey(Course, on_delete=models.CASCADE, related_name="resources")
+    assignment = models.ForeignKey(Assignment, null=True, blank=True, on_delete=models.CASCADE, related_name="attachments")
+    submission = models.ForeignKey(Submission, null=True, blank=True, on_delete=models.CASCADE, related_name="attachments")
+    title = models.CharField(max_length=150)
+    original_name = models.CharField(max_length=255)
+    file = models.FileField(upload_to=learning_upload)
+    uploaded_at = models.DateTimeField(auto_now_add=True)
+
+    def clean(self):
+        if self.assignment_id and self.assignment.course_id != self.course_id:
+            raise ValidationError(_("The file and assignment must belong to the same course."))
+        if self.submission_id and self.submission.assignment.course_id != self.course_id:
+            raise ValidationError(_("The file and submission must belong to the same course."))
+
+    def save(self, *args, **kwargs):
+        self.full_clean()
+        return super().save(*args, **kwargs)
+
+    class Meta:
+        ordering = ["-uploaded_at", "-pk"]
+        constraints = [models.CheckConstraint(
+            condition=models.Q(assignment__isnull=True) | models.Q(submission__isnull=True), name="one_file_parent",
+        )]
+
+
+class Notification(models.Model):
+    user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="lms_notifications")
+    text = models.CharField(max_length=300)
+    url = models.CharField(max_length=200)
+    created_at = models.DateTimeField(auto_now_add=True)
+    read_at = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        ordering = ["-created_at", "-pk"]

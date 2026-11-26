@@ -1,5 +1,18 @@
 (() => {
   document.documentElement.classList.add('js-enabled');
+  const themeSwitch = document.querySelector('[data-theme-switch]');
+  if (themeSwitch) {
+    const root = document.documentElement;
+    themeSwitch.setAttribute('aria-pressed', String(root.dataset.theme === 'dark'));
+    themeSwitch.addEventListener('click', () => {
+      const dark = root.dataset.theme !== 'dark';
+      root.dataset.theme = dark ? 'dark' : 'light';
+      themeSwitch.setAttribute('aria-pressed', String(dark));
+      try {
+        localStorage.setItem('minilms-theme', root.dataset.theme);
+      } catch (error) {}
+    });
+  }
   const editors = [...document.querySelectorAll('[data-edit-form]')];
   const dirtyForms = new Set();
   let submitting = false;
@@ -9,7 +22,7 @@
       dirtyForms.add(form);
       const label = form.querySelector('[data-save-state]');
       if (label) {
-        label.textContent = 'Unsaved changes';
+        label.textContent = document.body.dataset.unsavedLabel;
         label.classList.add('unsaved');
       }
     };
@@ -19,8 +32,12 @@
   });
   document.querySelectorAll('form').forEach(form => {
     form.addEventListener('submit', event => {
+      if (form.dataset.confirm && !window.confirm(form.dataset.confirm)) {
+        event.preventDefault();
+        return;
+      }
       if ([...dirtyForms].some(dirty => dirty !== form)
-          && !window.confirm('You have unsaved changes. Leave this page?')) {
+          && !window.confirm(document.body.dataset.unsavedConfirm)) {
         event.preventDefault();
         form.querySelectorAll('[data-auto-submit]').forEach(select => {
           select.value = select.dataset.initialValue;

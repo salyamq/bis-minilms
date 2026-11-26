@@ -1,0 +1,25 @@
+{% extends 'base.html' %}
+{% load i18n %}
+{% block page_actions %}<a class="button secondary" href="{% url 'schedule' %}">{% translate "Class schedule" %}</a>{% endblock %}
+{% block content %}
+<section class="table-card">
+  <div class="table-heading"><div><h2>{% translate "KBTU classrooms" %}</h2><p class="muted">{% translate "Almaty time" %}</p></div></div>
+  <form class="room-picker" method="get">
+    {% for field in form %}<div class="form-field">{{ field.label_tag }}{{ field }}{{ field.errors }}</div>{% endfor %}
+    <button class="button" type="submit">{% translate "Check availability" %}</button>
+  </form>
+  {% if availability %}
+  <div class="table-heading room-summary">
+    <span class="badge Present">{% translate "Free" %} <strong>{{ free_count }}</strong></span>
+    <span class="badge Absent">{% translate "Occupied" %} <strong>{{ occupied_count }}</strong></span>
+    <p class="muted">{% translate "Availability is based on the schedules in MiniLMS." %}</p>
+  </div>
+  <div class="table-scroll"><table>
+    <thead><tr><th scope="col">{% translate "Room" %}</th><th scope="col">{% translate "Status" %}</th></tr></thead>
+    <tbody>{% for row in availability %}<tr><th scope="row"><strong>{{ row.room }}</strong></th>
+      <td>{% if row.occupied %}<span class="badge Absent">{% translate "Occupied" %}</span>{% else %}<span class="badge Present">{% translate "Free" %}</span>{% endif %}</td>
+    </tr>{% endfor %}</tbody>
+  </table></div>
+  {% elif form.is_valid %}<p class="table-note">{% translate "No classrooms found in the schedules." %}</p>{% endif %}
+</section>
+{% endblock %}

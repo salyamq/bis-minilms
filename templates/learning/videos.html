@@ -1,0 +1,32 @@
+{% extends 'base.html' %}{% load i18n %}
+{% block content %}
+{% include 'learning/course_selector.html' %}
+{% if course %}
+  {% if role == 'student' %}
+    <p class="learning-intro muted">{% translate "Watch each video and score at least 50% on its test to unlock the next lesson." %}</p>
+  {% endif %}
+  <div class="learning-grid">
+    {% for row in video_rows %}
+      <article class="panel learning-panel lecture-card">
+        <span class="course-code">{% translate "Lesson" %} {{ forloop.counter }} · {{ row.video.lesson.lesson_date }}</span>
+        <h2>{{ row.video.title }}</h2>
+        <p class="muted">{{ row.video.description|linebreaksbr }}</p>
+        {% if role == 'teacher' %}
+          <div class="learning-actions">
+            <span class="badge">{% translate "Watched" %} {{ row.watched_count }}/{{ student_count }}</span>
+            <span class="badge">{% translate "Test passed" %} {{ row.passed_count }}/{{ student_count }}</span>
+          </div>
+          <div><a class="button" href="{% url 'video_detail' row.video.pk %}">{% translate "Student progress" %}</a></div>
+        {% else %}
+          <div class="learning-actions">
+            {% if row.passed %}<span class="badge Present">{% translate "Test passed" %}</span>{% elif row.progress.watched_at %}<span class="badge Late">{% translate "Video watched" %}</span>{% endif %}
+            {% if row.unlocked %}<a class="button" href="{% url 'video_detail' row.video.pk %}">{% translate "Open lesson" %}</a>{% else %}<span class="badge">{% translate "Locked — pass the previous test" %}</span>{% endif %}
+          </div>
+        {% endif %}
+      </article>
+    {% empty %}
+      <section class="panel learning-panel"><h2>{% translate "No video lessons yet" %}</h2><p class="muted">{% translate "Video lessons are provided by the system." %}</p></section>
+    {% endfor %}
+  </div>
+{% endif %}
+{% endblock %}

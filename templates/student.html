@@ -1,10 +1,11 @@
 {% extends 'base.html' %}
+{% load i18n %}
 {% block content %}
 {% if courses %}{% include 'context_selector.html' %}
 {% include 'stats.html' %}
-<section class="table-card"><div class="table-heading"><h2>Attendance history <span class="count">{{ rows|length }}</span></h2></div>
-  <div class="table-scroll"><table><thead><tr><th scope="col">Date</th><th scope="col">Course &amp; lesson</th><th scope="col">Room</th><th scope="col">Attendance</th></tr></thead><tbody>
-  {% for row in rows %}<tr><td class="date-cell">{{ row.lesson.lesson_date|date:'M j, Y' }}</td><th scope="row"><strong>{{ row.lesson.course.course_title }}</strong><small>{{ row.lesson.topic }}</small></th><td>{{ row.lesson.room }}</td><td><span class="badge {{ row.status|default:'unmarked' }}">{{ row.label }}</span></td></tr>{% empty %}<tr><td colspan="4" class="empty">No lessons yet.</td></tr>{% endfor %}
+<section class="table-card"><div class="table-heading"><h2>{% translate "Attendance history" %} <span class="count">{{ rows|length }}</span></h2></div>
+  <div class="table-scroll"><table><thead><tr><th scope="col">{% translate "Date" %}</th><th scope="col">{% translate "Course & lesson" %}</th><th scope="col">{% translate "Room" %}</th><th scope="col">{% translate "Attendance" %}</th></tr></thead><tbody>
+  {% for row in rows %}<tr><td class="date-cell">{{ row.lesson.lesson_date|date:'DATE_FORMAT' }}</td><th scope="row"><strong>{{ row.lesson.course.course_title }}</strong><small>{{ row.lesson.topic }}</small></th><td>{{ row.lesson.room }}</td><td><span class="badge {{ row.status|default:'unmarked' }}">{{ row.label }}</span></td></tr>{% empty %}<tr><td colspan="4" class="empty">{% translate "No lessons yet." %}</td></tr>{% endfor %}
   </tbody></table></div>
 </section>
 {% else %}{% include 'empty_course.html' %}{% endif %}

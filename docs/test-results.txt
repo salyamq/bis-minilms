@@ -1,0 +1,130 @@
+Creating test database for alias 'default' ('test_mini_lms')...
+Found 83 test(s).
+Operations to perform:
+  Synchronize unmigrated apps: messages, staticfiles
+  Apply all migrations: attendance, auth, contenttypes, sessions
+Synchronizing apps without migrations:
+  Creating tables...
+    Running deferred SQL...
+Running migrations:
+  Applying contenttypes.0001_initial... OK
+  Applying auth.0001_initial... OK
+  Applying attendance.0001_initial... OK
+  Applying attendance.0002_check_in_windows_and_english... OK
+  Applying attendance.0003_translate_demo_content... OK
+  Applying attendance.0004_grade... OK
+  Applying attendance.0005_schedule_and_final_grades... OK
+  Applying attendance.0006_accountsettings_assignment_notification_submission_and_more... OK
+  Applying contenttypes.0002_remove_content_type_name... OK
+  Applying auth.0002_alter_permission_name_max_length... OK
+  Applying auth.0003_alter_user_email_max_length... OK
+  Applying auth.0004_alter_user_username_opts... OK
+  Applying auth.0005_alter_user_last_login_null... OK
+  Applying auth.0006_require_contenttypes_0002... OK
+  Applying auth.0007_alter_validators_add_error_messages... OK
+  Applying auth.0008_alter_user_username_max_length... OK
+  Applying auth.0009_alter_user_last_name_max_length... OK
+  Applying auth.0010_alter_group_name_max_length... OK
+  Applying auth.0011_update_proxy_permissions... OK
+  Applying auth.0012_alter_user_first_name_max_length... OK
+  Applying sessions.0001_initial...test_01_video_sequence_and_initial_locks (attendance.test_learning.LearningAcceptanceTests.test_01_video_sequence_and_initial_locks) ... ok
+test_02_watch_tracking_rejects_seeks_and_invalid_input (attendance.test_learning.LearningAcceptanceTests.test_02_watch_tracking_rejects_seeks_and_invalid_input) ... ok
+test_03_watch_threshold_is_90_percent_and_progress_is_private (attendance.test_learning.LearningAcceptanceTests.test_03_watch_threshold_is_90_percent_and_progress_is_private) ... ok
+test_04_exact_50_percent_unlocks_next_video_and_supports_ranges (attendance.test_learning.LearningAcceptanceTests.test_04_exact_50_percent_unlocks_next_video_and_supports_ranges) ... ok
+test_05_failed_attempts_retry_and_never_relock_a_passed_video (attendance.test_learning.LearningAcceptanceTests.test_05_failed_attempts_retry_and_never_relock_a_passed_video) ... ok
+test_06_quiz_validation_and_teacher_progress_permissions (attendance.test_learning.LearningAcceptanceTests.test_06_quiz_validation_and_teacher_progress_permissions) ... ok
+test_07_teacher_creates_assignment_with_files_and_notifications (attendance.test_learning.LearningAcceptanceTests.test_07_teacher_creates_assignment_with_files_and_notifications) ... ok
+test_08_assignment_validation_and_course_ownership (attendance.test_learning.LearningAcceptanceTests.test_08_assignment_validation_and_course_ownership) ... ok
+test_09_student_submits_resubmits_and_late_status_is_recorded (attendance.test_learning.LearningAcceptanceTests.test_09_student_submits_resubmits_and_late_status_is_recorded) ... ok
+test_10_empty_or_invalid_submission_has_no_partial_writes (attendance.test_learning.LearningAcceptanceTests.test_10_empty_or_invalid_submission_has_no_partial_writes) ... ok
+test_11_teacher_reviews_zero_score_and_freezes_student_answer (attendance.test_learning.LearningAcceptanceTests.test_11_teacher_reviews_zero_score_and_freezes_student_answer) ... ok
+test_12_review_rejects_invalid_scores_stale_forms_and_other_users (attendance.test_learning.LearningAcceptanceTests.test_12_review_rejects_invalid_scores_stale_forms_and_other_users) ... ok
+test_13_material_upload_private_download_and_safe_preview (attendance.test_learning.LearningAcceptanceTests.test_13_material_upload_private_download_and_safe_preview) ... ok
+test_14_material_limits_reject_batch_atomically (attendance.test_learning.LearningAcceptanceTests.test_14_material_limits_reject_batch_atomically) ... ok
+test_15_material_rename_delete_and_student_submission_privacy (attendance.test_learning.LearningAcceptanceTests.test_15_material_rename_delete_and_student_submission_privacy) ... ok
+test_16_profile_edits_photo_validation_and_identity_protection (attendance.test_learning.LearningAcceptanceTests.test_16_profile_edits_photo_validation_and_identity_protection) ... ok
+test_17_settings_password_notifications_and_deadlines (attendance.test_learning.LearningAcceptanceTests.test_17_settings_password_notifications_and_deadlines) ... ok
+test_18_inactive_enrollments_cannot_mutate_or_read_withdrawn_courses (attendance.test_learning.LearningAcceptanceTests.test_18_inactive_enrollments_cannot_mutate_or_read_withdrawn_courses) ... ok
+test_19_csrf_protects_all_learning_mutations (attendance.test_learning.LearningAcceptanceTests.test_19_csrf_protects_all_learning_mutations) ... ok
+test_20_seed_and_catalog_import_are_repeatable_and_validate_before_writing (attendance.test_learning.LearningAcceptanceTests.test_20_seed_and_catalog_import_are_repeatable_and_validate_before_writing) ... ok
+test_active_student_checks_in_once_and_only_for_self (attendance.tests.AttendanceTests.test_active_student_checks_in_once_and_only_for_self) ... ok
+test_check_in_permissions_methods_and_csrf (attendance.tests.AttendanceTests.test_check_in_permissions_methods_and_csrf) ... ok
+test_check_in_rejected_before_start_at_deadline_and_after_expiry (attendance.tests.AttendanceTests.test_check_in_rejected_before_start_at_deadline_and_after_expiry) ... ok
+test_close_or_cancel_window_preserves_attendance (attendance.tests.AttendanceTests.test_close_or_cancel_window_preserves_attendance) ... ok
+test_csrf_is_required_to_save (attendance.tests.AttendanceTests.test_csrf_is_required_to_save) ... ok
+test_database_rejects_duplicate_enrollment (attendance.tests.AttendanceTests.test_database_rejects_duplicate_enrollment) ... ok
+test_database_rejects_duplicate_mark_and_invalid_status (attendance.tests.AttendanceTests.test_database_rejects_duplicate_mark_and_invalid_status) ... ok
+test_database_rejects_invalid_check_in_windows (attendance.tests.AttendanceTests.test_database_rejects_invalid_check_in_windows) ... ok
+test_enrollment_and_lesson_must_have_same_course (attendance.tests.AttendanceTests.test_enrollment_and_lesson_must_have_same_course) ... ok
+test_forged_enrollment_rejected (attendance.tests.AttendanceTests.test_forged_enrollment_rejected) ... ok
+test_incomplete_submission_cannot_partially_save (attendance.tests.AttendanceTests.test_incomplete_submission_cannot_partially_save) ... ok
+test_invalid_submission_leaves_all_marks_unchanged (attendance.tests.AttendanceTests.test_invalid_submission_leaves_all_marks_unchanged) ... ok
+test_invalid_window_does_not_change_existing_schedule (attendance.tests.AttendanceTests.test_invalid_window_does_not_change_existing_schedule) ... ok
+test_login_and_logout (attendance.tests.AttendanceTests.test_login_and_logout) ... ok
+test_mid_save_failure_rolls_back_transaction (attendance.tests.AttendanceTests.test_mid_save_failure_rolls_back_transaction) ... ok
+test_missing_marks_are_not_absences (attendance.tests.AttendanceTests.test_missing_marks_are_not_absences) ... ok
+test_scheduled_window_is_visible_only_to_its_course (attendance.tests.AttendanceTests.test_scheduled_window_is_visible_only_to_its_course) ... ok
+test_stale_roster_cannot_erase_new_self_check_in (attendance.tests.AttendanceTests.test_stale_roster_cannot_erase_new_self_check_in) ... ok
+test_student_can_only_see_own_marks (attendance.tests.AttendanceTests.test_student_can_only_see_own_marks) ... ok
+test_student_cannot_check_in_after_teacher_closes_window (attendance.tests.AttendanceTests.test_student_cannot_check_in_after_teacher_closes_window) ... ok
+test_student_cannot_check_in_for_unenrolled_or_inactive_courses (attendance.tests.AttendanceTests.test_student_cannot_check_in_for_unenrolled_or_inactive_courses) ... ok
+test_student_cannot_check_in_without_a_window (attendance.tests.AttendanceTests.test_student_cannot_check_in_without_a_window) ... ok
+test_student_cannot_open_or_modify_teacher_journal (attendance.tests.AttendanceTests.test_student_cannot_open_or_modify_teacher_journal) ... ok
+test_student_check_in_cannot_replace_teacher_mark (attendance.tests.AttendanceTests.test_student_check_in_cannot_replace_teacher_mark) ... ok
+test_teacher_can_manually_correct_self_check_in (attendance.tests.AttendanceTests.test_teacher_can_manually_correct_self_check_in) ... ok
+test_teacher_can_open_window_immediately (attendance.tests.AttendanceTests.test_teacher_can_open_window_immediately) ... ok
+test_teacher_can_schedule_in_local_time (attendance.tests.AttendanceTests.test_teacher_can_schedule_in_local_time) ... ok
+test_teacher_cannot_access_other_course (attendance.tests.AttendanceTests.test_teacher_cannot_access_other_course) ... ok
+test_teacher_cannot_manage_another_teachers_window (attendance.tests.AttendanceTests.test_teacher_cannot_manage_another_teachers_window) ... ok
+test_teacher_saves_updates_and_clears_marks (attendance.tests.AttendanceTests.test_teacher_saves_updates_and_clears_marks) ... ok
+test_withdrawn_students_are_excluded (attendance.tests.AttendanceTests.test_withdrawn_students_are_excluded) ... ok
+test_demo_horizon_includes_the_whole_last_week (attendance.tests.DemoDataTests.test_demo_horizon_includes_the_whole_last_week) ... ok
+test_every_demo_week_has_the_same_courses_times_and_rooms (attendance.tests.DemoDataTests.test_every_demo_week_has_the_same_courses_times_and_rooms) ... ok
+test_recurring_lessons_cover_current_month_and_a_month_ahead (attendance.tests.DemoDataTests.test_recurring_lessons_cover_current_month_and_a_month_ahead) ... ok
+test_repeated_seed_preserves_marks_and_passwords (attendance.tests.DemoDataTests.test_repeated_seed_preserves_marks_and_passwords) ... ok
+test_average_includes_zero_and_excludes_ungraded_lessons (attendance.tests.JournalTests.test_average_includes_zero_and_excludes_ungraded_lessons) ... ok
+test_empty_courses_and_no_courses_render_for_both_roles (attendance.tests.JournalTests.test_empty_courses_and_no_courses_render_for_both_roles) ... ok
+test_grade_model_validates_course_and_range_and_database_enforces_constraints (attendance.tests.JournalTests.test_grade_model_validates_course_and_range_and_database_enforces_constraints) ... ok
+test_grading_failure_rolls_back_all_students (attendance.tests.JournalTests.test_grading_failure_rolls_back_all_students) ... ok
+test_inactive_students_keep_history_but_cannot_be_graded (attendance.tests.JournalTests.test_inactive_students_keep_history_but_cannot_be_graded) ... ok
+test_incomplete_forged_and_duplicate_fields_are_rejected (attendance.tests.JournalTests.test_incomplete_forged_and_duplicate_fields_are_rejected) ... ok
+test_invalid_journal_ids_return_not_found (attendance.tests.JournalTests.test_invalid_journal_ids_return_not_found) ... ok
+test_invalid_scores_do_not_partially_save_and_remain_visible (attendance.tests.JournalTests.test_invalid_scores_do_not_partially_save_and_remain_visible) ... ok
+test_journal_requires_login_and_is_read_only (attendance.tests.JournalTests.test_journal_requires_login_and_is_read_only) ... ok
+test_only_course_teacher_can_write_grades_and_post_and_csrf_are_required (attendance.tests.JournalTests.test_only_course_teacher_can_write_grades_and_post_and_csrf_are_required) ... ok
+test_stale_or_missing_revision_cannot_overwrite_grades (attendance.tests.JournalTests.test_stale_or_missing_revision_cannot_overwrite_grades) ... ok
+test_student_sees_only_own_journal_even_with_forged_student_parameter (attendance.tests.JournalTests.test_student_sees_only_own_journal_even_with_forged_student_parameter) ... ok
+test_teacher_can_view_course_and_individual_student_but_not_other_courses (attendance.tests.JournalTests.test_teacher_can_view_course_and_individual_student_but_not_other_courses) ... ok
+test_teacher_creates_updates_and_clears_scores_without_changing_attendance (attendance.tests.JournalTests.test_teacher_creates_updates_and_clears_scores_without_changing_attendance) ... ok
+test_module_empty_states_and_invalid_selections (attendance.tests.PageSeparationTests.test_module_empty_states_and_invalid_selections) ... ok
+test_module_navigation_keeps_selected_lesson (attendance.tests.PageSeparationTests.test_module_navigation_keeps_selected_lesson) ... ok
+test_new_pages_preserve_course_ownership (attendance.tests.PageSeparationTests.test_new_pages_preserve_course_ownership) ... ok
+test_student_check_in_is_separate_from_attendance_and_journal (attendance.tests.PageSeparationTests.test_student_check_in_is_separate_from_attendance_and_journal) ... ok
+test_teacher_pages_have_only_their_own_editor (attendance.tests.PageSeparationTests.test_teacher_pages_have_only_their_own_editor) ... ok
+test_api_attendance_preserves_csrf_and_supports_clearing_records (attendance.tests.ReleaseTests.test_api_attendance_preserves_csrf_and_supports_clearing_records) ... ok
+test_api_validates_json_and_permissions_and_updates_only_owned_records (attendance.tests.ReleaseTests.test_api_validates_json_and_permissions_and_updates_only_owned_records) ... ok
+test_final_grade_save_validates_scores_and_preserves_lesson_grades (attendance.tests.ReleaseTests.test_final_grade_save_validates_scores_and_preserves_lesson_grades) ... ok
+test_language_picker_persists_and_translates_both_workspaces (attendance.tests.ReleaseTests.test_language_picker_persists_and_translates_both_workspaces) ... ok
+test_overlapping_schedule_entries_are_side_by_side (attendance.tests.ReleaseTests.test_overlapping_schedule_entries_are_side_by_side) ... ok
+test_schedule_and_profile_only_show_the_users_courses_and_identity (attendance.tests.ReleaseTests.test_schedule_and_profile_only_show_the_users_courses_and_identity) ... ok
+test_teacher_can_create_today_once_and_pick_a_lesson_on_another_date (attendance.tests.ReleaseTests.test_teacher_can_create_today_once_and_pick_a_lesson_on_another_date) ... ok
+test_transcript_weights_credits_and_applies_strict_attendance_threshold (attendance.tests.ReleaseTests.test_transcript_weights_credits_and_applies_strict_attendance_threshold) ... ok
+test_week_navigation_filters_dates_and_defaults_to_current_week (attendance.tests.ReleaseTests.test_week_navigation_filters_dates_and_defaults_to_current_week) ... ok
+
+----------------------------------------------------------------------
+Ran 83 tests in 11.895s
+
+OK
+Destroying test database for alias 'default' ('test_mini_lms')...
+ OK
+System check identified no issues (0 silenced).
+Learning content ready: 4 new video lessons.
+Demo ready. New accounts: teacher, student, student2, student3, student4. Password: demo12345
+Learning content ready: 4 new video lessons.
+Demo ready. New accounts: teacher, student, student2, student3, student4. Password: demo12345
+Learning content ready: 4 new video lessons.
+Demo ready. New accounts: teacher, student, student2, student3, student4. Password: demo12345
+Learning content ready: 4 new video lessons.
+Demo ready. New accounts: teacher, student, student2, student3, student4. Password: demo12345
+Learning content ready: 0 new video lessons.
+Demo ready. New accounts: teacher, student, student2, student3, student4. Password: demo12345

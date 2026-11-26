@@ -2,6 +2,17 @@ from datetime import timedelta
 
 from django import forms
 from django.utils import timezone
+from django.utils.translation import gettext_lazy as _
+
+from .academics import MANUAL_GRADE_LABELS, default_grading_limits
+from .models import CourseGradingPlan, Lesson
+
+
+class LessonForm(forms.ModelForm):
+    class Meta:
+        model = Lesson
+        fields = ["topic", "room"]
+        labels = {"topic": _("Topic"), "room": _("Room")}
 
 
 class GradeRosterForm(forms.Form):
@@ -9,21 +20,61 @@ class GradeRosterForm(forms.Form):
         super().__init__(*args, **kwargs)
         for enrollment in enrollments:
             self.fields[f"grade_{enrollment.pk}"] = forms.IntegerField(
-                label=f"Score for {enrollment.student.full_name}", required=False,
+                label=_("Score for %(student)s") % {"student": enrollment.student.full_name}, required=False,
                 min_value=0, max_value=100,
                 initial=(scores or {}).get(enrollment.pk),
                 widget=forms.NumberInput(attrs={"class": "grade-input", "min": 0, "max": 100, "step": 1}),
             )
 
 
+class GradingPlanForm(forms.ModelForm):
+    class Meta:
+        model = CourseGradingPlan
+        fields = ["midterm_one", "midterm_two", "assignments", "final_exam", "videos"]
+        labels = {**MANUAL_GRADE_LABELS, "assignments": _("Assignments"), "videos": _("Video lessons")}
+
+    def __init__(self, *args, has_videos, **kwargs):
+        super().__init__(*args, initial=default_grading_limits(has_videos), **kwargs)
+        self.fields["videos"].disabled = not has_videos
+        self.has_videos = has_videos
+
+    def clean(self):
+        data = super().clean()
+        if len(data) == len(self.fields) and sum(data.values()) != 100:
+            raise forms.ValidationError(_("The component limits must add up to 100 points."))
+        if self.has_videos and data.get("videos") == 0:
+            self.add_error("videos", _("Allocate points for the video lessons in this course."))
+        return data
+
+
+class SemesterGradeRosterForm(forms.Form):
+    def __init__(self, enrollments, plan, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        for enrollment in enrollments:
+            for component, label in MANUAL_GRADE_LABELS.items():
+                self.fields[f"grade_{enrollment.pk}_{component}"] = forms.IntegerField(
+                    label=_("%(component)s for %(student)s") % {"component": label, "student": enrollment.student.full_name},
+                    required=False, min_value=0, max_value=getattr(plan, component),
+                    initial=getattr(enrollment, f"{component}_score"),
+                    widget=forms.NumberInput(attrs={"class": "grade-input"}),
+                )
+
+
+class RoomAvailabilityForm(forms.Form):
+    date = forms.DateField(label=_("Date"), input_formats=["%Y-%m-%d"],
+                           widget=forms.DateInput(format="%Y-%m-%d", attrs={"type": "date"}))
+    time = forms.TimeField(label=_("Time"), input_formats=["%H:%M", "%H:%M:%S"],
+                           widget=forms.TimeInput(format="%H:%M", attrs={"type": "time"}))
+
+
 class CheckInWindowForm(forms.Form):
     starts_at = forms.DateTimeField(
-        label="Start time", required=False,
+        label=_("Start time"), required=False,
         input_formats=["%Y-%m-%dT%H:%M"],
         widget=forms.DateTimeInput(attrs={"type": "datetime-local"}, format="%Y-%m-%dT%H:%M"),
     )
     duration = forms.IntegerField(
-        label="Duration (minutes)", min_value=1, max_value=240, initial=10,
+        label=_("Duration (minutes)"), min_value=1, max_value=240, initial=10,
         widget=forms.NumberInput(attrs={"min": 1, "max": 240}),
     )
 
@@ -33,7 +84,7 @@ class CheckInWindowForm(forms.Form):
         if data.get("duration") is not None:
             closes_at = starts_at + timedelta(minutes=data["duration"])
             if closes_at <= timezone.now():
-                raise forms.ValidationError("This window would already be over. Choose a later start time.")
+                raise forms.ValidationError(_("This window would already be over. Choose a later start time."))
             data["opens_at"] = starts_at
             data["closes_at"] = closes_at
         return data

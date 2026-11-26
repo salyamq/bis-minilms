@@ -1,0 +1,1 @@
+{% extends 'base.html' %}{% load i18n %}{% block content %}<section class="panel learning-panel stack"><h2>{% translate "Rename file" %}</h2><p class="muted">{{ file.original_name }}</p><form method="post" class="stack form-fields">{% csrf_token %}{{ form.as_p }}<button class="button">{% translate "Save" %}</button></form></section>{% endblock %}

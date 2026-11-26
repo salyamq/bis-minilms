@@ -1,0 +1,2 @@
+{% load i18n %}
+{% if courses %}<form method="get" class="context-bar"><div class="context-field"><label for="course">{% translate "Course" %}</label><div class="select-row"><select id="course" name="course" data-auto-submit>{% for item in courses %}<option value="{{ item.pk }}"{% if course.pk == item.pk %} selected{% endif %}>{{ item }}</option>{% endfor %}</select><button class="button secondary selector-submit">{% translate "Apply" %}</button></div></div></form>{% else %}<section class="panel learning-panel"><h2>{% translate "No courses yet" %}</h2></section>{% endif %}

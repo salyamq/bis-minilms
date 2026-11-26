@@ -1,20 +1,32 @@
 {% extends 'base.html' %}
+{% load i18n %}
 {% block content %}
 {% if courses %}{% include 'context_selector.html' %}{% endif %}
 {% if lesson %}
 {% include 'stats.html' %}
 <form method="post" id="attendance-form" data-edit-form>{% csrf_token %}<input type="hidden" name="revision" value="{{ revision }}"><input type="hidden" name="action" value="save_attendance">
-  <section class="table-card"><div class="table-heading"><h2>Students <span class="count">{{ rows|length }}</span></h2><div class="roster-actions"><span class="saved-label" data-save-state aria-live="polite">Saved</span><a class="text-link" href="{% url 'lesson_attendance' lesson.pk %}">Refresh</a></div></div>
-    <div class="table-scroll"><table><thead><tr><th scope="col">Student</th><th scope="col">Attendance</th></tr></thead><tbody>
-    {% for row in rows %}<tr><th scope="row"><div class="student-cell"><span class="avatar" aria-hidden="true">{{ row.enrollment.student.full_name|first }}</span><div><strong>{{ row.enrollment.student.full_name }}</strong><small>{{ row.enrollment.student.email }}</small></div></div></th><td><div class="mark-options" role="group" aria-label="Attendance for {{ row.enrollment.student.full_name }}">
-      <label class="mark-option present"><input type="radio" name="attendance_{{ row.enrollment.pk }}" value="Present" {% if row.status == 'Present' %}checked{% endif %}><span>Present</span></label>
-      <label class="mark-option late"><input type="radio" name="attendance_{{ row.enrollment.pk }}" value="Late" {% if row.status == 'Late' %}checked{% endif %}><span>Late</span></label>
-      <label class="mark-option absent"><input type="radio" name="attendance_{{ row.enrollment.pk }}" value="Absent" {% if row.status == 'Absent' %}checked{% endif %}><span>Absent</span></label>
-      <label class="mark-option unmarked"><input type="radio" name="attendance_{{ row.enrollment.pk }}" value="" {% if not row.status %}checked{% endif %}><span>Unmarked</span></label>
-    </div></td></tr>{% empty %}<tr><td colspan="2" class="empty">No active students.</td></tr>{% endfor %}
+  <section class="table-card"><div class="table-heading"><h2>{% translate "Students" %} <span class="count">{{ rows|length }}</span></h2><div class="roster-actions"><span class="saved-label" data-save-state aria-live="polite">{% translate "Saved" %}</span><a class="text-link" href="{% url 'lesson_attendance' lesson.pk %}">{% translate "Refresh" %}</a></div></div>
+    <div class="table-scroll"><table><thead><tr><th scope="col">{% translate "Student" %}</th><th scope="col">{% translate "Attendance" %}</th></tr></thead><tbody>
+    {% for row in rows %}<tr><th scope="row"><div class="student-cell">{% include 'avatar.html' %}<div><strong>{{ row.enrollment.student.full_name }}</strong><small>{{ row.enrollment.student.email }}</small></div></div></th><td><div class="mark-options" role="group" aria-label="{% blocktranslate with name=row.enrollment.student.full_name %}Attendance for {{ name }}{% endblocktranslate %}">
+      <label class="mark-option present"><input type="radio" name="attendance_{{ row.enrollment.pk }}" value="Present" {% if row.status == 'Present' %}checked{% endif %}><span>{% translate "Present" %}</span></label>
+      <label class="mark-option late"><input type="radio" name="attendance_{{ row.enrollment.pk }}" value="Late" {% if row.status == 'Late' %}checked{% endif %}><span>{% translate "Late" %}</span></label>
+      <label class="mark-option absent"><input type="radio" name="attendance_{{ row.enrollment.pk }}" value="Absent" {% if row.status == 'Absent' %}checked{% endif %}><span>{% translate "Absent" %}</span></label>
+      <label class="mark-option unmarked"><input type="radio" name="attendance_{{ row.enrollment.pk }}" value="" {% if not row.status %}checked{% endif %}><span>{% translate "Unmarked" %}</span></label>
+    </div></td></tr>{% empty %}<tr><td colspan="2" class="empty">{% translate "No active students." %}</td></tr>{% endfor %}
     </tbody></table></div>
-    <div class="save-bar"><span class="muted">Unmarked is not counted as absent.</span><button class="button" type="submit" {% if not rows %}disabled{% endif %}>Save attendance</button></div>
+    <div class="save-bar"><span class="muted">{% translate "Unmarked is not counted as absent." %}</span><button class="button" type="submit" {% if not rows %}disabled{% endif %}>{% translate "Save attendance" %}</button></div>
   </section>
 </form>
+{% elif course %}
+<section class="panel check-in-panel">
+  {% if lesson_form %}
+  <div class="panel-heading"><h2>{% translate "Add a lesson for today" %}</h2></div>
+  <form method="post" action="{% url 'attendance' %}?course={{ course.pk }}&amp;date={{ attendance_date|date:'Y-m-d' }}">
+    {% csrf_token %}
+    <div class="form-fields">{% for field in lesson_form %}<div class="form-field">{{ field.label_tag }}{{ field }}{{ field.errors }}</div>{% endfor %}</div>
+    <button class="button" type="submit">{% translate "Add lesson and take attendance" %}</button>
+  </form>
+  {% else %}<h2>{% translate "No lessons on this date." %}</h2>{% endif %}
+</section>
 {% else %}{% include 'empty_course.html' %}{% endif %}
 {% endblock %}

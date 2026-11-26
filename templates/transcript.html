@@ -1,0 +1,19 @@
+{% extends 'base.html' %}
+{% load i18n %}
+{% block content %}
+<div class="journal-summary"><div><h2>{{ person.full_name }}</h2></div><div class="journal-average"><span>{% translate "Cumulative GPA" %}</span><strong>{{ gpa|floatformat:2|default:'—' }}</strong></div></div>
+{% for semester in semesters %}
+<section class="table-card transcript-term">
+  <div class="table-heading"><h2>{{ semester.name }}</h2><span class="muted">{% translate "Semester GPA" %} <strong>{{ semester.gpa|floatformat:2|default:'—' }}</strong></span></div>
+  <div class="table-scroll"><table>
+    <thead><tr><th scope="col">{% translate "Course" %}</th><th scope="col">{% translate "Credits" %}</th><th scope="col">{% translate "Final score / 100" %}</th><th scope="col">{% translate "Letter grade" %}</th><th scope="col">GPA / 4.00</th></tr></thead>
+    <tbody>{% for row in semester.rows %}<tr>
+      <th scope="row"><strong>{{ row.course.course_code }} · {{ row.course.course_title }}</strong></th>
+      <td>{{ row.course.credits }}</td><td>{{ row.score|floatformat:'-2'|default:'—' }}</td>
+      <td>{{ row.letter|default_if_none:'—' }}{% include 'absence_warning.html' with absence=row.absence %}</td>
+      <td>{{ row.points|floatformat:2|default:'—' }}</td>
+    </tr>{% endfor %}</tbody>
+  </table></div>
+</section>
+{% empty %}{% include 'empty_course.html' %}{% endfor %}
+{% endblock %}

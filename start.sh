@@ -31,5 +31,6 @@ if [ "$(psql -d postgres -Atqc "SELECT 1 FROM pg_database WHERE datname = 'mini_
 fi
 .venv/bin/python manage.py migrate --noinput
 .venv/bin/python manage.py seed_demo
+.venv/bin/python manage.py seed_room_demo
 echo "MiniLMS: http://127.0.0.1:8000 | teacher / demo12345 | student / demo12345"
 exec .venv/bin/python manage.py runserver 127.0.0.1:8000

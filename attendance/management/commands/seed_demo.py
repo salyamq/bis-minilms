@@ -1,10 +1,13 @@
-from datetime import date
+from datetime import date, time, timedelta
 
 from django.contrib.auth import get_user_model
 from django.core.management.base import BaseCommand
+from django.core.management import call_command
 from django.db import transaction
+from django.utils import timezone
 
-from attendance.models import AttendanceRecord, Course, Enrollment, Lesson, Student, Teacher
+from attendance.academics import default_grading_limits
+from attendance.models import Course, CourseGradingPlan, Enrollment, Schedule, Student, Teacher, VideoLecture
 
 
 class Command(BaseCommand):
@@ -24,9 +27,9 @@ class Command(BaseCommand):
             defaults={"full_name": "Aliya Seitova", "email": "teacher@example.com"},
         )
         courses = []
-        for code, title in [("BIS101", "Information Systems"), ("DB102", "Databases")]:
+        for code, title, credits in [("BIS101", "Information Systems", 5), ("DB102", "Databases", 3)]:
             course, _ = Course.objects.get_or_create(course_code=code, defaults={
-                "course_title": title, "teacher": teacher, "semester": "Fall 2026",
+                "course_title": title, "teacher": teacher, "semester": "Fall 2026", "credits": credits,
             })
             courses.append(course)
 
@@ -38,24 +41,46 @@ class Command(BaseCommand):
             })
             students.append(student)
 
-        for course in courses:
-            enrollments = []
+        for index, course in enumerate(courses):
             for student in students:
-                enrollment, _ = Enrollment.objects.get_or_create(student=student, course=course, defaults={
+                Enrollment.objects.get_or_create(student=student, course=course, defaults={
                     "enrolled_on": date(2026, 9, 1),
                 })
-                enrollments.append(enrollment)
-            for day, topic in [
-                (20, "Introduction to the course"), (27, "Data models and relationships"),
-            ]:
-                lesson, created = Lesson.objects.get_or_create(
-                    course=course, lesson_date=date(2026, 10, day), topic=topic,
-                    defaults={"room": "302" if course == courses[0] else "204"},
-                )
-                # Only populate marks for newly created lessons. Re-running is safe.
-                if created:
-                    for enrollment, status in zip(enrollments, ["Present", "Absent", "Late"]):
-                        AttendanceRecord.objects.create(enrollment=enrollment, lesson=lesson, status=status)
-            Lesson.objects.get_or_create(course=course, lesson_date=date(2026, 11, 2), topic="Practical workshop", defaults={"room": "302"})
 
+            # Real lessons, shared by the timetable, journal, and attendance.
+            # Include complete weeks at both ends so the weekly pattern is stable.
+            # Extend the horizon on later launches without recreating one-off demos.
+            today = timezone.localdate()
+            first_day = min(date(2026, 10, 19), today.replace(day=1))
+            day = first_day - timedelta(days=first_day.weekday())
+            last_day = today + timedelta(days=31)
+            last_day += timedelta(days=6 - last_day.weekday())
+            weekdays = (1, 3) if index == 0 else (0, 2, 4)
+            topics = (
+                ("Information systems in organizations", "Business processes", "System requirements",
+                 "Information flows", "Systems analysis", "Information systems workshop")
+                if index == 0 else
+                ("Relational databases", "SQL queries", "Joins and relationships",
+                 "Database normalization", "Transactions and indexes", "Database workshop")
+            )
+            session = 0
+            while day <= last_day:
+                if day.weekday() in weekdays:
+                    lesson = course.lessons.filter(lesson_date=day).order_by("pk").first()
+                    if lesson is None:
+                        lesson = course.lessons.create(
+                            lesson_date=day, topic=topics[session % len(topics)],
+                            room="302" if index == 0 else "204",
+                        )
+                    Schedule.objects.get_or_create(
+                        lesson=lesson, defaults={"starts_at": time(10 + index), "ends_at": time(10 + index, 50)},
+                    )
+                    session += 1
+                day += timedelta(days=1)
+
+        call_command('seed_learning', stdout=self.stdout)
+        for course in courses:
+            if course.teacher_id == teacher.pk:
+                has_videos = VideoLecture.objects.filter(lesson__course=course).exists()
+                CourseGradingPlan.objects.get_or_create(course=course, defaults=default_grading_limits(has_videos))
         self.stdout.write(self.style.SUCCESS("Demo ready. New accounts: teacher, student, student2, student3, student4. Password: demo12345"))

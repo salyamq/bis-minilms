@@ -1,0 +1,54 @@
+[
+  {
+    "course_code": "BIS101", "lesson_index": 0, "title": "What is an information system?", "file": "information-systems.mp4", "duration_seconds": 36,
+    "description": "A short introductory demo: people, processes, data and technology. English slides; no audio.",
+    "slides": [
+      ["What is an information system?", "People + processes + data + technology", "A system turns data into useful information."],
+      ["Example: a learning platform", "Students and teachers are the people.", "Submitting and grading are processes."],
+      ["Data becomes information", "A score of 80 is data.", "A class average helps a teacher decide what to review."]
+    ],
+    "questions": [
+      {"text": "Which combination describes an information system?", "options": ["People, processes, data and technology", "Only computers", "Only the internet", "Only spreadsheets"], "correct_option": 1},
+      {"text": "Which LMS activity is a process?", "options": ["A student's name", "Submitting and grading an assignment", "A stored score", "A computer screen"], "correct_option": 2}
+    ]
+  },
+  {
+    "course_code": "BIS101", "lesson_index": 1, "title": "Business processes and requirements", "file": "business-processes.mp4", "duration_seconds": 36,
+    "description": "A short introductory demo: inputs, outputs and measurable requirements. English slides; no audio.",
+    "slides": [
+      ["Business processes", "A process has an input, activities and an output.", "Example: an assignment becomes a reviewed answer."],
+      ["Functional requirements", "Describe what a system must do.", "Example: students can submit a PDF before a deadline."],
+      ["Measurable requirements", "State an outcome that can be checked.", "Example: a score of 50% unlocks the next video."]
+    ],
+    "questions": [
+      {"text": "What does a functional requirement describe?", "options": ["The teacher's favorite color", "Only hardware costs", "What the system must do", "The size of an office"], "correct_option": 3},
+      {"text": "Which requirement can be directly tested?", "options": ["The app should feel nice", "Make the system better", "The app should be popular", "A test score of 50% unlocks the next video"], "correct_option": 4}
+    ]
+  },
+  {
+    "course_code": "DB102", "lesson_index": 0, "title": "Relational database basics", "file": "relational-databases.mp4", "duration_seconds": 36,
+    "description": "A short introductory demo: tables, rows, primary keys and foreign keys. English slides; no audio.",
+    "slides": [
+      ["Relational databases", "Data is organized into tables.", "A row is a record; a column describes one attribute."],
+      ["Primary keys", "A primary key uniquely identifies a row.", "Example: each student has a unique student ID."],
+      ["Foreign keys", "A foreign key refers to a row in another table.", "An enrollment links a student to a course."]
+    ],
+    "questions": [
+      {"text": "What uniquely identifies a row?", "options": ["A primary key", "The table title", "Any repeated value", "The row's display color"], "correct_option": 1},
+      {"text": "What is the purpose of a foreign key?", "options": ["To sort text alphabetically", "To relate records in different tables", "To encrypt the database", "To remove every duplicate"], "correct_option": 2}
+    ]
+  },
+  {
+    "course_code": "DB102", "lesson_index": 1, "title": "SQL queries and filtering", "file": "sql-queries.mp4", "duration_seconds": 36,
+    "description": "A short introductory demo: SELECT, WHERE and ORDER BY. English slides; no audio.",
+    "slides": [
+      ["Read data with SELECT", "SELECT full_name FROM students;", "This returns the names stored in the students table."],
+      ["Filter with WHERE", "SELECT * FROM grades WHERE score >= 50;", "Only rows that meet the condition are returned."],
+      ["Sort with ORDER BY", "SELECT * FROM grades ORDER BY score DESC;", "DESC puts the highest scores first."]
+    ],
+    "questions": [
+      {"text": "Which SQL clause filters rows?", "options": ["ORDER BY", "FROM", "WHERE", "DESC"], "correct_option": 3},
+      {"text": "What does ORDER BY score DESC do?", "options": ["Deletes scores", "Returns only passing scores", "Changes every score", "Sorts scores from highest to lowest"], "correct_option": 4}
+    ]
+  }
+]

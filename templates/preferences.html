@@ -1,0 +1,18 @@
+{% load i18n %}
+{% get_current_language as current_language %}
+{% get_available_languages as languages %}
+<div class="preferences">
+  <form method="post" action="{% url 'set_language' %}" class="language-picker">
+    {% csrf_token %}
+    <input type="hidden" name="next" value="{{ request.get_full_path }}">
+    <label class="sr-only" for="language">{% translate "Language" %}</label>
+    <select id="language" name="language" data-auto-submit>
+      {% for code, label in languages %}<option value="{{ code }}"{% if current_language == code %} selected{% endif %}>{{ label }}</option>{% endfor %}
+    </select>
+    <button class="button secondary selector-submit" type="submit">{% translate "Apply" %}</button>
+  </form>
+  <button class="button secondary theme-switch" type="button" data-theme-switch aria-pressed="false">
+    <span class="theme-moon" aria-hidden="true">☾</span><span class="theme-sun" aria-hidden="true">☀</span>
+    <span class="sr-only">{% translate "Dark theme" %}</span>
+  </button>
+</div>
