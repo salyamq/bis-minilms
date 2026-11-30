@@ -1296,3 +1296,182 @@ msgstr "В расписаниях пока нет аудиторий."
 
 msgid "Enter a valid date and time."
 msgstr "Введите корректные дату и время."
+
+msgid "News published."
+msgstr "Новость опубликована."
+
+msgid "Wait for the current certificate to be reviewed."
+msgstr "Дождитесь проверки отправленной справки."
+
+msgid "Enter a date after your last accepted examination."
+msgstr "Укажите дату позже даты последнего принятого обследования."
+
+msgid "Certificate sent for review."
+msgstr "Справка отправлена на проверку."
+
+msgid "Review saved."
+msgstr "Результат проверки сохранён."
+
+msgid "This certificate has already been reviewed."
+msgstr "Эта справка уже проверена."
+
+msgid "Audience"
+msgstr "Аудитория"
+
+msgid "Select an audience"
+msgstr "Выберите аудиторию"
+
+msgid "Announcement"
+msgstr "Текст объявления"
+
+msgid "Examination date"
+msgstr "Дата обследования"
+
+msgid "Certificate file"
+msgstr "Файл справки"
+
+msgid "PDF, JPEG or PNG, up to 10 MB."
+msgstr "PDF, JPEG или PNG, до 10 МБ."
+
+msgid "Enter a date on or before today."
+msgstr "Укажите сегодняшнюю или более раннюю дату."
+
+msgid "The examination date must be less than one year ago."
+msgstr "С даты обследования должно пройти меньше года."
+
+msgid "The certificate must be 10 MB or smaller."
+msgstr "Размер справки должен быть не больше 10 МБ."
+
+msgid "Choose a PDF, JPEG or PNG certificate."
+msgstr "Выберите справку в формате PDF, JPEG или PNG."
+
+msgid "Decision"
+msgstr "Решение"
+
+msgid "Select a decision"
+msgstr "Выберите решение"
+
+msgid "Note for the student"
+msgstr "Комментарий для студента"
+
+msgid "Explain what the student needs to correct."
+msgstr "Укажите, что студенту нужно исправить."
+
+msgid "Course students"
+msgstr "Студенты курса"
+
+msgid "Entire university"
+msgstr "Весь университет"
+
+msgid "Teachers only"
+msgstr "Только преподаватели"
+
+msgid "Awaiting review"
+msgstr "На проверке"
+
+msgid "Accepted"
+msgstr "Принята"
+
+msgid "Returned for correction"
+msgstr "Возвращена на исправление"
+
+msgid "This account has no workspace profile."
+msgstr "У этой учётной записи нет профиля в системе."
+
+msgid "News"
+msgstr "Новости"
+
+msgid "Fluorography"
+msgstr "Флюорография"
+
+msgid "Manager"
+msgstr "Менеджер"
+
+msgid "Current"
+msgstr "Действует"
+
+#, python-format
+msgid "Renew by %(date)s"
+msgstr "Обновить до %(date)s"
+
+msgid "Expired"
+msgstr "Срок истёк"
+
+#, python-format
+msgid "Expired on %(date)s"
+msgstr "Срок истёк %(date)s"
+
+msgid "No accepted certificate"
+msgstr "Нет принятой справки"
+
+msgid "Annual certificate"
+msgstr "Ежегодная справка"
+
+msgid "Your latest certificate is awaiting review."
+msgstr "Ваша последняя справка на проверке."
+
+msgid "Send for review"
+msgstr "Отправить на проверку"
+
+msgid "Submission history"
+msgstr "История отправок"
+
+#, python-format
+msgid "Submitted %(date)s"
+msgstr "Отправлено %(date)s"
+
+msgid "Download certificate"
+msgstr "Скачать справку"
+
+msgid "No certificates submitted yet."
+msgstr "Вы ещё не отправляли справки."
+
+msgid "Back to student certificates"
+msgstr "К списку справок студентов"
+
+msgid "Save review"
+msgstr "Сохранить решение"
+
+#, python-format
+msgid "Reviewed %(date)s"
+msgstr "Проверено %(date)s"
+
+msgid "Student certificates"
+msgstr "Справки студентов"
+
+msgid "Latest submission"
+msgstr "Последняя отправка"
+
+msgid "Review certificate"
+msgstr "Проверить справку"
+
+msgid "View submission"
+msgstr "Открыть отправку"
+
+msgid "No submission"
+msgstr "Справка не отправлена"
+
+msgid "Publish news"
+msgstr "Опубликовать новость"
+
+msgid "Publish"
+msgstr "Опубликовать"
+
+msgid "No news yet."
+msgstr "Новостей пока нет."
+
+msgid "Pagination"
+msgstr "Навигация по страницам"
+
+msgid "Previous"
+msgstr "Назад"
+
+#, python-format
+msgid "Page %(number)s of %(total)s"
+msgstr "Страница %(number)s из %(total)s"
+
+msgid "Next"
+msgstr "Далее"
+
+msgid "Manager workspace"
+msgstr "Кабинет менеджера"

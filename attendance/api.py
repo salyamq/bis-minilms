@@ -11,7 +11,7 @@ from django.views.csrf import csrf_failure as default_csrf_failure
 from .academics import room_availability, scheduled_lessons
 from .forms import RoomAvailabilityForm
 from .models import AttendanceRecord, Enrollment, Grade, Lesson
-from .views import account
+from .workspace import account
 
 
 def error(message, status):

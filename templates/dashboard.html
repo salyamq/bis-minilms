@@ -2,9 +2,13 @@
 {% load i18n l10n %}
 {% block content %}
 <section class="dashboard-intro">
-  <span class="course-code">{% if role == 'teacher' %}{% translate "Teacher workspace" %}{% else %}{% translate "Student workspace" %}{% endif %}</span>
+  <span class="course-code">{% if role == 'teacher' %}{% translate "Teacher workspace" %}{% elif role == 'student' %}{% translate "Student workspace" %}{% else %}{% translate "Manager workspace" %}{% endif %}</span>
   <h2>{% blocktranslate with name=person.full_name %}Welcome, {{ name }}{% endblocktranslate %}</h2>
   <div class="dashboard-actions">
+    {% if role == 'manager' %}
+    <a class="button" href="{% url 'news' %}">{% translate "News" %}</a>
+    <a class="button secondary" href="{% url 'fluorography' %}">{% translate "Fluorography" %}</a>
+    {% else %}
     <a class="button secondary" href="{% url 'videos' %}">{% translate "Video lessons" %}</a>
     <a class="button secondary" href="{% url 'assignments' %}">{% translate "Assignments" %}</a>
     {% if role == 'teacher' %}
@@ -14,8 +18,10 @@
     <a class="button" href="{% url 'check_in' %}">{% translate "Check-in" %}</a>
     <a class="button secondary" href="{% url 'transcript' %}">{% translate "Transcript" %}</a>
     {% endif %}
+    {% endif %}
   </div>
 </section>
+{% if role != 'manager' %}
 {% if role == 'student' and course_cards %}
 <section class="course-progress" aria-labelledby="course-progress-title">
   <h2 id="course-progress-title">{% translate "Semester progress" %}</h2>
@@ -58,4 +64,5 @@
   <div class="table-heading"><h2>{% translate "Upcoming lessons" %}</h2><a class="text-link" href="{% url 'schedule' %}">{% translate "View schedule" %}</a></div>
   {% include 'schedule_table.html' with entries=upcoming %}
 </section>
+{% endif %}
 {% endblock %}

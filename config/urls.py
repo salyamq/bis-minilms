@@ -1,7 +1,7 @@
 from django.contrib.auth import views as auth_views
 from django.urls import include, path
 
-from attendance import api, learning, views
+from attendance import api, campus, learning, views
 
 urlpatterns = [
     path("login/", auth_views.LoginView.as_view(template_name="login.html", redirect_authenticated_user=True), name="login"),
@@ -9,6 +9,10 @@ urlpatterns = [
     path("i18n/", include("django.conf.urls.i18n")),
     path("", views.welcome, name="welcome"),
     path("cabinet/", views.dashboard, name="dashboard"),
+    path("news/", campus.news, name="news"),
+    path("fluorography/", campus.fluorography, name="fluorography"),
+    path("fluorography/<int:certificate_id>/review/", campus.fluorography_review, name="fluorography_review"),
+    path("fluorography/<int:certificate_id>/document/", campus.fluorography_document, name="fluorography_document"),
     path("profile/", learning.profile, name="profile"),
     path("profile/avatar/", learning.avatar, name="profile_avatar"),
     path("settings/", learning.settings, name="settings"),

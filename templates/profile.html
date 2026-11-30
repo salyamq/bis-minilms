@@ -1,2 +1,29 @@
-{% extends 'base.html' %}{% load i18n %}
-{% block content %}<section class="panel learning-panel profile-panel stack"><div class="panel-heading">{% include 'avatar.html' with self_avatar=True %}<h2>{{ person.full_name }}</h2></div><dl class="profile-details"><dt>{% translate "Username" %}</dt><dd>{{ request.user.username }}</dd><dt>{% translate "Role" %}</dt><dd>{% if role == 'teacher' %}{% translate "Teacher" %}{% else %}{% translate "Student" %}{% endif %}</dd><dt>{% translate "Joined" %}</dt><dd>{{ person.created_at|date:'DATE_FORMAT' }}</dd></dl><form method="post" enctype="multipart/form-data" class="stack form-fields" data-edit-form>{% csrf_token %}{{ form.as_p }}<p class="muted">{% translate "Photo: PNG, JPEG or WebP, up to 5 MB." %}</p><div class="learning-actions"><button class="button">{% translate "Save profile" %}</button><a class="button secondary" href="{% url 'settings' %}">{% translate "Settings" %}</a></div></form></section>{% endblock %}
+{% extends 'base.html' %}
+{% load i18n %}
+{% block content %}
+<div class="profile-panel">
+  <section class="panel learning-panel stack">
+    <div class="panel-heading">
+      {% include 'avatar.html' with self_avatar=True %}
+      <h2>{{ person.full_name }}</h2>
+    </div>
+    <dl class="profile-details">
+      <dt>{% translate "Username" %}</dt><dd>{{ request.user.username }}</dd>
+      <dt>{% translate "Role" %}</dt><dd>{{ role_label }}</dd>
+      <dt>{% translate "Joined" %}</dt><dd>{{ person.created_at|date:'DATE_FORMAT' }}</dd>
+    </dl>
+    <form method="post" enctype="multipart/form-data" class="stack form-fields" data-edit-form>
+      {% csrf_token %}
+      {{ form.as_p }}
+      <p class="muted">{% translate "Photo: PNG, JPEG or WebP, up to 5 MB." %}</p>
+      <div class="learning-actions">
+        <button class="button">{% translate "Save profile" %}</button>
+        <a class="button secondary" href="{% url 'settings' %}">{% translate "Settings" %}</a>
+      </div>
+    </form>
+  </section>
+  {% if role == 'student' %}
+    {% include 'campus/student_certificates.html' with form=fluorography.form today=fluorography.today approved=fluorography.approved page=fluorography.page pending=fluorography.pending in_profile=True %}
+  {% endif %}
+</div>
+{% endblock %}

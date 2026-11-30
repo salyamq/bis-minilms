@@ -1296,3 +1296,182 @@ msgstr "Кестелерде аудиториялар әлі жоқ."
 
 msgid "Enter a valid date and time."
 msgstr "Дұрыс күн мен уақытты енгізіңіз."
+
+msgid "News published."
+msgstr "Жаңалық жарияланды."
+
+msgid "Wait for the current certificate to be reviewed."
+msgstr "Жіберілген анықтаманың тексерілуін күтіңіз."
+
+msgid "Enter a date after your last accepted examination."
+msgstr "Соңғы қабылданған тексеруден кейінгі күнді енгізіңіз."
+
+msgid "Certificate sent for review."
+msgstr "Анықтама тексеруге жіберілді."
+
+msgid "Review saved."
+msgstr "Тексеру нәтижесі сақталды."
+
+msgid "This certificate has already been reviewed."
+msgstr "Бұл анықтама тексерілген."
+
+msgid "Audience"
+msgstr "Аудитория"
+
+msgid "Select an audience"
+msgstr "Аудиторияны таңдаңыз"
+
+msgid "Announcement"
+msgstr "Хабарландыру мәтіні"
+
+msgid "Examination date"
+msgstr "Тексеруден өткен күн"
+
+msgid "Certificate file"
+msgstr "Анықтама файлы"
+
+msgid "PDF, JPEG or PNG, up to 10 MB."
+msgstr "PDF, JPEG немесе PNG, 10 МБ-қа дейін."
+
+msgid "Enter a date on or before today."
+msgstr "Бүгінгі немесе одан бұрынғы күнді енгізіңіз."
+
+msgid "The examination date must be less than one year ago."
+msgstr "Тексеруден өткен күннен бері бір жыл толмауы керек."
+
+msgid "The certificate must be 10 MB or smaller."
+msgstr "Анықтама файлының көлемі 10 МБ-тан аспауы керек."
+
+msgid "Choose a PDF, JPEG or PNG certificate."
+msgstr "PDF, JPEG немесе PNG пішіміндегі анықтаманы таңдаңыз."
+
+msgid "Decision"
+msgstr "Шешім"
+
+msgid "Select a decision"
+msgstr "Шешімді таңдаңыз"
+
+msgid "Note for the student"
+msgstr "Студентке арналған түсініктеме"
+
+msgid "Explain what the student needs to correct."
+msgstr "Студент нені түзетуі керегін жазыңыз."
+
+msgid "Course students"
+msgstr "Курс студенттері"
+
+msgid "Entire university"
+msgstr "Бүкіл университет"
+
+msgid "Teachers only"
+msgstr "Тек оқытушылар"
+
+msgid "Awaiting review"
+msgstr "Тексерілуде"
+
+msgid "Accepted"
+msgstr "Қабылданды"
+
+msgid "Returned for correction"
+msgstr "Түзетуге қайтарылды"
+
+msgid "This account has no workspace profile."
+msgstr "Бұл есептік жазбаның жүйеде профилі жоқ."
+
+msgid "News"
+msgstr "Жаңалықтар"
+
+msgid "Fluorography"
+msgstr "Флюорография"
+
+msgid "Manager"
+msgstr "Менеджер"
+
+msgid "Current"
+msgstr "Жарамды"
+
+#, python-format
+msgid "Renew by %(date)s"
+msgstr "%(date)s дейін жаңарту керек"
+
+msgid "Expired"
+msgstr "Мерзімі өтті"
+
+#, python-format
+msgid "Expired on %(date)s"
+msgstr "Мерзімі %(date)s күні өтті"
+
+msgid "No accepted certificate"
+msgstr "Қабылданған анықтама жоқ"
+
+msgid "Annual certificate"
+msgstr "Жыл сайынғы анықтама"
+
+msgid "Your latest certificate is awaiting review."
+msgstr "Соңғы анықтамаңыз тексеріліп жатыр."
+
+msgid "Send for review"
+msgstr "Тексеруге жіберу"
+
+msgid "Submission history"
+msgstr "Жіберілген анықтамалар"
+
+#, python-format
+msgid "Submitted %(date)s"
+msgstr "Жіберілген күні: %(date)s"
+
+msgid "Download certificate"
+msgstr "Анықтаманы жүктеп алу"
+
+msgid "No certificates submitted yet."
+msgstr "Әзірге анықтама жібермедіңіз."
+
+msgid "Back to student certificates"
+msgstr "Студенттер анықтамаларының тізіміне оралу"
+
+msgid "Save review"
+msgstr "Шешімді сақтау"
+
+#, python-format
+msgid "Reviewed %(date)s"
+msgstr "Тексерілген күні: %(date)s"
+
+msgid "Student certificates"
+msgstr "Студенттердің анықтамалары"
+
+msgid "Latest submission"
+msgstr "Соңғы жіберілген анықтама"
+
+msgid "Review certificate"
+msgstr "Анықтаманы тексеру"
+
+msgid "View submission"
+msgstr "Жіберілген анықтаманы ашу"
+
+msgid "No submission"
+msgstr "Анықтама жіберілмеген"
+
+msgid "Publish news"
+msgstr "Жаңалық жариялау"
+
+msgid "Publish"
+msgstr "Жариялау"
+
+msgid "No news yet."
+msgstr "Әзірге жаңалық жоқ."
+
+msgid "Pagination"
+msgstr "Беттерді шарлау"
+
+msgid "Previous"
+msgstr "Алдыңғы бет"
+
+#, python-format
+msgid "Page %(number)s of %(total)s"
+msgstr "%(total)s беттің %(number)s-беті"
+
+msgid "Next"
+msgstr "Келесі бет"
+
+msgid "Manager workspace"
+msgstr "Менеджер кабинеті"

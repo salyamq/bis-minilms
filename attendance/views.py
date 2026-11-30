@@ -9,7 +9,6 @@ from django.db import transaction
 from django.db.models import Q
 from django.http import Http404, HttpResponseBadRequest, HttpResponseNotAllowed
 from django.shortcuts import get_object_or_404, redirect, render
-from django.urls import reverse
 from django.utils import timezone
 from django.utils.dateparse import parse_date
 from django.utils.translation import gettext as _
@@ -19,17 +18,8 @@ from .academics import (MANUAL_GRADE_LABELS, absence_summary, attendance_totals,
                         scheduled_lessons, student_transcript, weekly_timetable)
 from .forms import (CheckInWindowForm, GradeRosterForm, GradingPlanForm, LessonForm, RoomAvailabilityForm,
                     SemesterGradeRosterForm)
-from .models import AttendanceRecord, Course, Enrollment, Grade, Lesson, Student, Teacher, VideoLecture
-
-
-def account(user):
-    teacher = Teacher.objects.filter(user=user).first()
-    if teacher:
-        return teacher, "teacher"
-    student = Student.objects.filter(user=user).first()
-    if student:
-        return student, "student"
-    raise PermissionDenied(_("This account has no student or teacher profile."))
+from .models import AttendanceRecord, Course, Enrollment, Grade, Lesson, VideoLecture
+from .workspace import account, query_id, workspace_context
 
 
 def statistics(statuses):
@@ -39,53 +29,6 @@ def statistics(statuses):
         "present": counts["Present"], "absent": counts["Absent"],
         "late": counts["Late"], "unmarked": counts[""],
     }
-
-
-def workspace_context(person, role, section, course=None, lesson=None):
-    titles = {
-        "dashboard": _("Dashboard"), "attendance": _("Attendance"), "check_in": _("Check-in"),
-        "grades": _("Grades"), "journal": _("Journal"), "schedule": _("Schedule"), "rooms": _("Room availability"),
-        "transcript": _("Transcript"), "profile": _("Profile"),
-        "videos": _("Video lessons"), "assignments": _("Assignments"),
-        "resources": _("Course materials"), "settings": _("Settings"),
-    }
-    if role == "student":
-        titles.update(attendance=_("My attendance"), journal=_("My journal"))
-    courses = (Course.objects.filter(teacher=person) if role == "teacher" else
-               Course.objects.filter(enrollments__student=person))
-    navigation = []
-    for name, icon in (
-        ("dashboard", "panel"), ("videos", "book"), ("assignments", "check"), ("resources", "book"),
-        ("schedule", "clock"), ("attendance", "grid"), ("check_in", "clock"),
-        ("grades", "check"), ("journal", "book"), ("transcript", "book"), ("profile", "users"), ("settings", "panel"),
-    ):
-        if (name == "grades" and role != "teacher") or (name == "transcript" and role != "student"):
-            continue
-        route = {"attendance": "lesson_attendance", "check_in": "lesson_check_in", "grades": "lesson_grades"}.get(name)
-        href = reverse(name)
-        if lesson is not None and route is not None:
-            href = reverse(route, args=[lesson.pk])
-        elif course is not None and name in ("attendance", "check_in", "grades", "journal", "videos", "assignments", "resources"):
-            href += f"?course={course.pk}"
-        navigation.append({"name": name, "label": titles[name], "icon": icon, "href": href})
-    return {
-        "person": person, "role": role, "section": section, "page_title": titles[section], "navigation": navigation,
-        "courses": courses, "course": course, "lesson": lesson,
-        "lessons": course.lessons.all() if course is not None and role == "teacher" else [],
-    }
-
-
-def query_id(request, key):
-    value = request.GET.get(key)
-    if not value:
-        return None
-    try:
-        result = int(value)
-    except (ValueError, TypeError):
-        raise Http404(_("Invalid selection."))
-    if result < 1 or result > 2147483647:
-        raise Http404(_("Invalid selection."))
-    return result
 
 
 def teacher_module(request, person, section):
@@ -138,8 +81,10 @@ def welcome(request):
 @login_required
 @require_GET
 def dashboard(request):
-    person, role = account(request.user)
+    person, role = account(request.user, allow_manager=True)
     context = workspace_context(person, role, "dashboard")
+    if role == "manager":
+        return render(request, "dashboard.html", context)
     now = timezone.localtime()
     upcoming = scheduled_lessons(person, role).filter(
         Q(lesson__lesson_date__gt=now.date()) | Q(lesson__lesson_date=now.date(), ends_at__gt=now.time()),

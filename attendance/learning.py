@@ -1,8 +1,6 @@
 """Course learning workflows. Every file and mutation uses course membership checks."""
 import json
 import math
-import mimetypes
-import re
 from pathlib import Path
 
 from django.conf import settings as django_settings
@@ -13,19 +11,21 @@ from django.contrib.auth.forms import PasswordChangeForm
 from django.core.exceptions import PermissionDenied
 from django.db import transaction
 from django.db.models import Count, Q
-from django.http import FileResponse, Http404, HttpResponse, JsonResponse, StreamingHttpResponse
+from django.http import Http404, JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 from django.utils import timezone
-from django.utils.http import content_disposition_header
 from django.utils.translation import gettext as _
+from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_GET, require_http_methods, require_POST
 
 from .academics import absence_summary, attendance_totals, passing_attempts
+from .campus import student_certificate_context
+from .files import private_file
 from .learning_forms import AssignmentForm, ProfileForm, RenameForm, ResourceForm, ReviewForm, SettingsForm, SubmissionForm
 from .models import (AccountSettings, Assignment, Course, Enrollment, LearningFile, Notification,
                      QuizAttempt, Submission, VideoLecture, VideoProgress)
-from .views import account, query_id, workspace_context
+from .workspace import account, query_id, workspace_context
 
 
 def available_courses(person, role):
@@ -203,62 +203,6 @@ def video_watch(request, video_id):
             progress.watched_at = now
         progress.save()
     return JsonResponse({'watched': bool(progress.watched_at), 'watched_seconds': progress.watched_seconds})
-
-
-def private_file(field, request, *, filename=None, inline=False, video=False):
-    """Stream private local files, including single byte ranges for HTML5 video."""
-    try:
-        handle = field.open('rb')
-        size = field.size
-    except (FileNotFoundError, OSError, ValueError):
-        raise Http404(_("File is unavailable."))
-    filename = filename or Path(field.name).name
-    mime = mimetypes.guess_type(filename)[0] or 'application/octet-stream'
-    if video:
-        mime = 'video/mp4'
-    elif inline:
-        head = handle.read(12)
-        handle.seek(0)
-        signatures = {'application/pdf': head.startswith(b'%PDF-'), 'image/png': head.startswith(b'\x89PNG\r\n\x1a\n'),
-                      'image/jpeg': head.startswith(b'\xff\xd8\xff'), 'image/webp': head[:4] == b'RIFF' and head[8:12] == b'WEBP'}
-        inline = signatures.get(mime, False)
-    range_header = request.headers.get('Range') if video else None
-    if range_header:
-        match = re.fullmatch(r'bytes=(\d*)-(\d*)', range_header)
-        if not match or not any(match.groups()) or size == 0 or len(range_header) > 100:
-            handle.close()
-            return HttpResponse(status=416, headers={'Content-Range': f'bytes */{size}'})
-        first, last = match.groups()
-        start = int(first) if first else max(0, size - int(last))
-        end = min(int(last), size - 1) if first and last else size - 1
-        if start >= size or end < start:
-            handle.close()
-            return HttpResponse(status=416, headers={'Content-Range': f'bytes */{size}'})
-        handle.seek(start)
-
-        def chunks():
-            remaining = end - start + 1
-            try:
-                while remaining:
-                    block = handle.read(min(65536, remaining))
-                    if not block:
-                        break
-                    remaining -= len(block)
-                    yield block
-            finally:
-                handle.close()
-        response = StreamingHttpResponse(chunks(), status=206, content_type=mime)
-        response['Content-Range'] = f'bytes {start}-{end}/{size}'
-        response['Content-Length'] = end - start + 1
-        response._resource_closers.append(handle.close)
-    else:
-        response = FileResponse(handle, as_attachment=not inline and not video, filename=filename, content_type=mime)
-    response['Content-Disposition'] = content_disposition_header(not inline and not video, filename)
-    response['X-Content-Type-Options'] = 'nosniff'
-    response['Cache-Control'] = 'private, no-store'
-    if video:
-        response['Accept-Ranges'] = 'bytes'
-    return response
 
 
 @login_required
@@ -441,12 +385,21 @@ def file_delete(request, file_id):
 
 
 @login_required
+@never_cache
 @require_http_methods(['GET', 'POST'])
 def profile(request):
-    person, role = account(request.user)
+    person, role = account(request.user, allow_manager=True)
+    is_post = request.method == 'POST'
+    certificate_upload = is_post and request.POST.get('action') == 'fluorography'
+    if certificate_upload and role != 'student':
+        raise PermissionDenied
+    profile_update = is_post and not certificate_upload
     preferences, _created = AccountSettings.objects.get_or_create(user=request.user)
-    form = ProfileForm(request.POST or None, request.FILES or None, instance=preferences, person=person, role=role)
-    if request.method == 'POST' and form.is_valid():
+    form = ProfileForm(
+        request.POST if profile_update else None, request.FILES if profile_update else None,
+        instance=preferences, person=person, role=role,
+    )
+    if profile_update and form.is_valid():
         with transaction.atomic():
             previous_avatar = AccountSettings.objects.get(pk=preferences.pk).avatar
             if form.cleaned_data['remove_avatar']:
@@ -463,13 +416,20 @@ def profile(request):
         return redirect('profile')
     context = workspace_context(person, role, 'profile')
     context.update(form=form, preferences=preferences)
-    return render(request, 'profile.html', context, status=400 if request.method == 'POST' else 200)
+    status = 400 if profile_update else 200
+    if role == 'student':
+        context['fluorography'], certificate_status = student_certificate_context(request, person, upload=certificate_upload)
+        if certificate_upload:
+            if certificate_status == 302:
+                return redirect(reverse('profile') + '#fluorography')
+            status = certificate_status
+    return render(request, 'profile.html', context, status=status)
 
 
 @login_required
 @require_http_methods(['GET', 'POST'])
 def settings(request):
-    person, role = account(request.user)
+    person, role = account(request.user, allow_manager=True)
     preferences, _created = AccountSettings.objects.get_or_create(user=request.user)
     form = SettingsForm(instance=preferences)
     password_form = PasswordChangeForm(request.user)
