@@ -1,0 +1,32 @@
+{% extends 'base.html' %}
+{% load i18n %}
+{% block content %}
+<div class="campus-content">
+  {% if form %}
+  <details class="panel learning-panel news-composer" {% if form.errors %}open{% endif %}>
+    <summary>{% translate "Publish news" %}</summary>
+    <form method="post" action="{% url 'news' %}" class="stack form-fields" data-edit-form>
+      {% csrf_token %}
+      {{ form.as_p }}
+      <button class="button" type="submit">{% translate "Publish" %}</button>
+    </form>
+  </details>
+  {% endif %}
+  {% for post in page %}
+  <article class="panel learning-panel news-post">
+    <header>
+      <p><span class="badge">{% if post.course %}{{ post.course }}{% else %}{{ post.get_audience_display }}{% endif %}</span></p>
+      <h2>{{ post.title }}</h2>
+      <p class="muted">
+        {% if post.author %}{% firstof post.author.teacher.full_name post.author.manager.full_name post.author.username %} · {% endif %}
+        <time datetime="{{ post.published_at|date:'c' }}">{{ post.published_at }}</time>
+      </p>
+    </header>
+    <p class="campus-message">{{ post.body }}</p>
+  </article>
+  {% empty %}
+  <div class="empty-state"><h2>{% translate "No news yet." %}</h2></div>
+  {% endfor %}
+  {% include 'campus/pagination.html' %}
+</div>
+{% endblock %}

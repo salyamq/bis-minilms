@@ -3,10 +3,12 @@ from pathlib import Path
 from django import forms
 from django.utils.translation import gettext_lazy as _
 
+from .files import matches_file_signature
 from .models import AccountSettings, Assignment, Submission
 
 MAX_FILE_SIZE = 25 * 1024 * 1024
 ALLOWED_EXTENSIONS = {'.pdf', '.txt', '.csv', '.doc', '.docx', '.ppt', '.pptx', '.xls', '.xlsx', '.zip', '.png', '.jpg', '.jpeg', '.webp'}
+AVATAR_MIME_TYPES = {'.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.png': 'image/png', '.webp': 'image/webp'}
 
 
 def validate_upload(upload):
@@ -114,13 +116,8 @@ class ProfileForm(forms.ModelForm):
             return avatar
         if avatar.size > 5 * 1024 * 1024:
             raise forms.ValidationError(_("Photo must be 5 MB or smaller."))
-        head = avatar.read(12)
-        avatar.seek(0)
-        suffix = Path(avatar.name).suffix.lower()
-        valid = ((suffix == '.png' and head.startswith(b'\x89PNG\r\n\x1a\n')) or
-                 (suffix in {'.jpg', '.jpeg'} and head.startswith(b'\xff\xd8\xff')) or
-                 (suffix == '.webp' and head[:4] == b'RIFF' and head[8:12] == b'WEBP'))
-        if not valid:
+        mime = AVATAR_MIME_TYPES.get(Path(avatar.name).suffix.lower())
+        if not matches_file_signature(avatar, mime):
             raise forms.ValidationError(_("Choose a PNG, JPEG or WebP photo."))
         return avatar
 
