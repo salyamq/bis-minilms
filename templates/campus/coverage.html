@@ -1,0 +1,14 @@
+{% load i18n %}
+{% if approved %}
+  {% with expires=approved.expires_on %}
+  {% if expires > today %}
+  <span class="badge Present">{% translate "Current" %}</span>
+  <small class="muted">{% blocktranslate with date=expires|date:'DATE_FORMAT' %}Renew by {{ date }}{% endblocktranslate %}</small>
+  {% else %}
+  <span class="badge Absent">{% translate "Expired" %}</span>
+  <small class="muted">{% blocktranslate with date=expires|date:'DATE_FORMAT' %}Expired on {{ date }}{% endblocktranslate %}</small>
+  {% endif %}
+  {% endwith %}
+{% else %}
+<span class="badge">{% translate "No accepted certificate" %}</span>
+{% endif %}

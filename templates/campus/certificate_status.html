@@ -1,0 +1,1 @@
+<span class="badge {% if certificate.status == 'approved' %}Present{% elif certificate.status == 'returned' %}Absent{% else %}Late{% endif %}">{{ certificate.get_status_display }}</span>
