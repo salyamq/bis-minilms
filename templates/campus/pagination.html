@@ -1,0 +1,8 @@
+{% load i18n %}
+{% if page.has_other_pages %}
+<nav class="learning-actions campus-pagination" aria-label="{% translate 'Pagination' %}">
+  {% if page.has_previous %}<a class="button secondary" href="?page={{ page.previous_page_number }}{{ anchor|default:'' }}" rel="prev">{% translate "Previous" %}</a>{% endif %}
+  <span class="muted">{% blocktranslate with number=page.number total=page.paginator.num_pages %}Page {{ number }} of {{ total }}{% endblocktranslate %}</span>
+  {% if page.has_next %}<a class="button secondary" href="?page={{ page.next_page_number }}{{ anchor|default:'' }}" rel="next">{% translate "Next" %}</a>{% endif %}
+</nav>
+{% endif %}
