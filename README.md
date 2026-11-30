@@ -29,6 +29,16 @@ pg_ctl -D "$PWD/.postgres/data" stop
 
 `start.sh` uses a private PostgreSQL cluster in `.postgres/` on port **55432**, bound to localhost with trust authentication. This configuration is intended for a local classroom demo. It does not change other PostgreSQL databases. Keep `.postgres/` to preserve your data.
 
+## News and fluorography
+
+- Under **News**, teachers can post to active students in a course they teach. Managers can publish university-wide announcements or announcements for teachers. The feed displays the announcements each signed-in role can read.
+- Under **Fluorography**, students upload a PDF, JPEG, or PNG certificate up to 10 MB with the examination date. Managers can download certificates, accept them, or return them with a note. The annual renewal date is calculated from the examination date in Almaty. Students can see their submission history and download their own files.
+- Apply the schema with `POSTGRES_PORT=55432 .venv/bin/python manage.py migrate`, adjusting the connection settings for your installation. In a disposable demo database, add the manager with `POSTGRES_PORT=55432 .venv/bin/python manage.py seed_demo --with-demo-manager` and sign in as `manager` with `demo12345`. For other installations, link a `Manager` profile to a dedicated Django user with a unique password.
+
+## Automated checks
+
+Run the Django suite against PostgreSQL with `POSTGRES_PORT=55432 .venv/bin/python manage.py test --noinput`. Django creates a separate test database. To run the browser suite, install Playwright with `.venv/bin/python -m pip install playwright`, then run `POSTGRES_PORT=55432 .venv/bin/python manage.py test attendance.browser_tests --noinput`. The browser suite uses installed Google Chrome by default. Set `MINILMS_BROWSER_CHANNEL=chromium` to use Playwright's Chromium after installing it with `.venv/bin/python -m playwright install chromium`.
+
 ## Timed student check-in
 
 1. Sign in as `teacher` and open **Check-in** in the main menu. Choose the course and lesson at the top of the page.

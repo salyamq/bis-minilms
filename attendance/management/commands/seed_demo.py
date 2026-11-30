@@ -1,17 +1,20 @@
 from datetime import date, time, timedelta
 
 from django.contrib.auth import get_user_model
-from django.core.management.base import BaseCommand
+from django.core.management.base import BaseCommand, CommandError
 from django.core.management import call_command
 from django.db import transaction
 from django.utils import timezone
 
 from attendance.academics import default_grading_limits
-from attendance.models import Course, CourseGradingPlan, Enrollment, Schedule, Student, Teacher, VideoLecture
+from attendance.models import Course, CourseGradingPlan, Enrollment, Manager, Schedule, Student, Teacher, VideoLecture
 
 
 class Command(BaseCommand):
     help = "Add demo accounts and lessons without overwriting existing attendance."
+
+    def add_arguments(self, parser):
+        parser.add_argument('--with-demo-manager', action='store_true', help='Create the manager account in a disposable demo database.')
 
     @transaction.atomic
     def handle(self, *args, **options):
@@ -21,6 +24,15 @@ class Command(BaseCommand):
                 user.set_password("demo12345")
                 user.save()
             return user
+
+        if options['with_demo_manager']:
+            user, created = get_user_model().objects.get_or_create(username='manager')
+            if created:
+                user.set_password('demo12345')
+                user.save(update_fields=['password'])
+                Manager.objects.create(user=user, full_name='Dana Omarova', email='manager@example.com')
+            elif not Manager.objects.filter(user=user).exists():
+                raise CommandError('The username manager already belongs to an account without a manager profile.')
 
         teacher, _ = Teacher.objects.get_or_create(
             user=demo_user("teacher"),
