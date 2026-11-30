@@ -119,12 +119,12 @@ Destroying test database for alias 'default' ('test_mini_lms')...
  OK
 System check identified no issues (0 silenced).
 Learning content ready: 4 new video lessons.
-Demo ready. New accounts: teacher, student, student2, student3, student4. Password: demo12345
+Demo ready. New accounts: teacher, student, student2, student3, student4. Password: [redacted legacy demo value]
 Learning content ready: 4 new video lessons.
-Demo ready. New accounts: teacher, student, student2, student3, student4. Password: demo12345
+Demo ready. New accounts: teacher, student, student2, student3, student4. Password: [redacted legacy demo value]
 Learning content ready: 4 new video lessons.
-Demo ready. New accounts: teacher, student, student2, student3, student4. Password: demo12345
+Demo ready. New accounts: teacher, student, student2, student3, student4. Password: [redacted legacy demo value]
 Learning content ready: 4 new video lessons.
-Demo ready. New accounts: teacher, student, student2, student3, student4. Password: demo12345
+Demo ready. New accounts: teacher, student, student2, student3, student4. Password: [redacted legacy demo value]
 Learning content ready: 0 new video lessons.
-Demo ready. New accounts: teacher, student, student2, student3, student4. Password: demo12345
+Demo ready. New accounts: teacher, student, student2, student3, student4. Password: [redacted legacy demo value]

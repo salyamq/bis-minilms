@@ -1,25 +1,49 @@
 # MiniLMS
 
+**BIS** · Thursday, 16:00–19:00 · **Team 8**
+
+| Student ID | GitHub username | My contribution |
+| --- | --- | --- |
+| 24B070520 | `salyamq` | Attendance, check-in, journals, semester progress, and end-term integration. |
+| 24B031764 | `Zhabykbay-Batyrkhan` | Django and Chrome tests and the testing report. |
+| 24B032026 | `Serikova-Shugyla` | Student and manager fluorography pages. |
+| 24B032163 | `kulmuratovva` | News, campus forms, and protected file handling. |
+| 24B031757 | `Rauan-07` | Campus data models, the migration, and the manager role and demo setup. |
+
 A local learning management app built with Django and PostgreSQL, with video lessons, quizzes, assignments, course materials, and academic records. Teachers record attendance manually or open a timed check-in window. Students can check themselves in during that window and see only their own attendance history.
 
 The interface supports English, Kazakh, and Russian, with light and dark themes. After signing in from the welcome page, students and teachers land in their own workspace. The main navigation links to the schedule, attendance, check-in, journal, and profile, plus role-specific grade or transcript pages. Course and lesson selectors preserve context when switching between teacher tools. Layouts support desktop and mobile.
 
-## Quick start on this Mac
+## Quick start
 
 Requires Python 3.10+ and PostgreSQL 14+.
 
 ```sh
-cd /Users/salimtohtobaev/PycharmProjects/mini-lms
+git clone https://github.com/salyamq/bis-minilms.git
+cd bis-minilms
 ./start.sh
 ```
 
-Open **http://127.0.0.1:8000**. The first launch installs dependencies, creates an isolated local database, applies migrations, and adds demo data. Later launches preserve existing attendance and passwords.
+Open **http://127.0.0.1:8000**. The first launch installs dependencies, creates a local `.env` with generated values, creates an isolated PostgreSQL cluster, applies migrations, and seeds the demo. Later launches preserve existing records and login passwords.
 
-| Role | Username | Password for new demo accounts |
+| Role | Username |
+| --- | --- |
+| Teacher | `teacher` |
+| Student | `student` |
+| Manager | `manager` |
+
+New demo accounts use the `MINILMS_DEMO_PASSWORD` value in your locally generated `.env`. Additional student profiles are `student2`, `student3`, and `student4`.
+
+## End-term demo
+
+| Component | Status | What to show |
 | --- | --- | --- |
-| Teacher | `teacher` | `demo12345` |
-| Student | `student` | `demo12345` |
-| Other students | `student2`, `student3`, `student4` | `demo12345` |
+| Functions | Works | Weekly timetable and free rooms, teacher attendance, timed student check-in, grade journal and semester progress, video quizzes, assignment submission, and fluorography upload. |
+| Multi-language | Works | Switch between English, Russian, and Kazakh in the header. |
+| Search | Works | Open **Search** and search `Databases` or `SQL`. Results include accessible video lessons, assignments, course materials, and news. |
+| Admin panel | Works | Sign in as `manager`, open **Admin panel**, review a pending certificate, and use **Publish news**. |
+
+See the [project analysis and diagrams](docs/ENDTERM.md), [demo walkthrough](docs/DEMO.md), and [AI usage](AI_USAGE.md).
 
 Stop the website with `Ctrl+C`. PostgreSQL keeps running. To stop the database:
 
@@ -32,8 +56,8 @@ pg_ctl -D "$PWD/.postgres/data" stop
 ## News and fluorography
 
 - Under **News**, teachers can post to active students in a course they teach. Managers can publish university-wide announcements or announcements for teachers. The feed displays the announcements each signed-in role can read.
-- Under **Fluorography**, students upload a PDF, JPEG, or PNG certificate up to 10 MB with the examination date. Managers can download certificates, accept them, or return them with a note. The annual renewal date is calculated from the examination date in Almaty. Students can see their submission history and download their own files.
-- Apply the schema with `POSTGRES_PORT=55432 .venv/bin/python manage.py migrate`, adjusting the connection settings for your installation. In a disposable demo database, add the manager with `POSTGRES_PORT=55432 .venv/bin/python manage.py seed_demo --with-demo-manager` and sign in as `manager` with `demo12345`. For other installations, link a `Manager` profile to a dedicated Django user with a unique password.
+- In **Profile → Fluorography**, students upload a PDF, JPEG, or PNG certificate up to 10 MB with the examination date. Managers use the **Admin panel** to open the review queue, accept certificates, or return them with a note. Students can see their submission history and download their own files.
+- For an existing local setup, apply the schema with `POSTGRES_PORT=55432 .venv/bin/python manage.py migrate`. The optional demo manager is provisioned by `seed_demo --with-demo-manager`. For other installations, link a `Manager` profile to a dedicated Django user.
 
 ## Automated checks
 
@@ -102,10 +126,10 @@ Requires Docker Desktop. This option uses PostgreSQL port **5432**.
 python3 -m venv .venv
 source .venv/bin/activate
 pip install -r requirements.txt
-cp .env.example .env
+python seed/configure_demo.py
 docker compose up -d --wait
-python manage.py migrate
-python manage.py seed_demo
+python manage.py migrate --noinput
+python manage.py seed_demo --with-demo-manager
 python manage.py seed_room_demo
 python manage.py runserver
 ```
@@ -126,11 +150,10 @@ Migrations translate only known demo text to English while preserving customized
 
 Main files:
 
-- `attendance/models.py`: database models and window state.
-- `attendance/forms.py`: start-time and duration validation.
-- `attendance/views.py`: permissions, check-ins, and manual saves.
-- `templates/`: teacher, student, sign-in, and error screens.
-- `static/style.css`, `static/app.js`: styling, countdowns, and refresh behavior.
+- `src/attendance/` contains Django models, views, migrations, tests, and seed commands.
+- `src/templates/`, `src/static/`, and `src/locale/` contain views, styles, client scripts, and translations.
+- `seed/` contains demo setup and the lecture catalog and clips.
+- `docs/` contains the project analysis, diagrams, and demo evidence.
 
 ## Checks and PyCharm
 
@@ -159,7 +182,7 @@ Course materials provide a shared library for syllabi, presentations, and other 
 
 Profiles support name, email, group (students), bio, and a photo (PNG/JPEG/WebP, up to 5 MB). Settings include password changes, in-app assignment/grade notifications, deadline reminders, and the app version. Language and theme remain in the top bar. Notifications and assignments due within seven days appear on the dashboard. Completed enrollments can read learning content; withdrawn enrollments cannot access it, and neither can submit new work.
 
-`seed_demo` now installs four short, silent English demo videos, their quizzes, introductory assignments, and course syllabi. Bundled MP4s require no network, FFmpeg, or Swift at startup. Repeat seeding preserves existing videos, questions, assignments, results, and passwords. The catalog and original slide text live in `assets/lectures/`; `scripts/render_lecture_slides.swift` is an optional macOS authoring helper, not a runtime dependency.
+`seed_demo` installs four short, silent English demo videos, their quizzes, introductory assignments, and course syllabi. Bundled MP4s require no network, FFmpeg, or Swift at startup. Repeat seeding preserves existing videos, questions, assignments, results, and passwords. The catalog and original slide text live in `seed/lectures/`. The optional `scripts/render_lecture_slides.swift` helper renders lecture slides on macOS.
 
 To provide actual course videos, prepare a JSON list next to your MP4 files and import it as an administrator:
 

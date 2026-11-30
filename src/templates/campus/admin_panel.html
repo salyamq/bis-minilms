@@ -1,0 +1,26 @@
+{% extends 'base.html' %}
+{% load i18n %}
+{% block page_actions %}
+<a class="button" href="{% url 'news' %}">{% translate "Publish news" %}</a>
+{% endblock %}
+{% block content %}
+<div class="campus-content">
+  <div class="stats-grid admin-stats">
+    <div class="stat"><span class="stat-label">{% translate "Awaiting review" %}</span><strong>{{ pending_total }}</strong></div>
+    <div class="stat"><span class="stat-label">{% translate "Accepted" %}</span><strong>{{ approved_total }}</strong></div>
+    <div class="stat"><span class="stat-label">{% translate "Returned for correction" %}</span><strong>{{ returned_total }}</strong></div>
+  </div>
+  <section class="panel learning-panel stack">
+    <h2>{% translate "Pending certificate reviews" %}</h2>
+    <ul class="attachment-list">
+      {% for certificate in review_queue %}
+        <li>
+          <div><strong>{{ certificate.student.full_name }}</strong><small class="muted">{{ certificate.examined_on|date:'DATE_FORMAT' }}</small></div>
+          <a class="text-link" href="{% url 'fluorography_review' certificate.pk %}">{% translate "Review certificate" %}</a>
+        </li>
+      {% empty %}<li class="muted">{% translate "No certificates awaiting review." %}</li>{% endfor %}
+    </ul>
+    <div class="learning-actions"><a class="button secondary" href="{% url 'fluorography' %}">{% translate "All certificates" %}</a></div>
+  </section>
+</div>
+{% endblock %}

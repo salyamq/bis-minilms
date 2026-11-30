@@ -4,7 +4,7 @@ services:
     environment:
       POSTGRES_DB: mini_lms
       POSTGRES_USER: mini_lms
-      POSTGRES_PASSWORD: mini_lms_local
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Run python3 seed/configure_demo.py or set POSTGRES_PASSWORD in .env}
     ports:
       - "127.0.0.1:5432:5432"
     volumes:
