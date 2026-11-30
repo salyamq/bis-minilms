@@ -1,15 +1,21 @@
+from calendar import monthrange
+from pathlib import Path
+from uuid import uuid4
+
 from django.conf import settings
 from django.core.exceptions import ValidationError
 from django.core.validators import MaxValueValidator, MinValueValidator
 from django.db import models
 from django.utils import timezone
 from django.utils.translation import gettext_lazy as _
-from pathlib import Path
-from uuid import uuid4
 
 
 def learning_upload(instance, filename):
     return f"learning/{uuid4().hex}{Path(filename).suffix.lower()}"
+
+
+def fluorography_upload(instance, filename):
+    return f"fluorography/{uuid4().hex}{Path(filename).suffix.lower()}"
 
 
 class Person(models.Model):
@@ -39,6 +45,10 @@ class Student(Person):
         db_table = "students"
 
 
+class Manager(Person):
+    pass
+
+
 class Course(models.Model):
     course_id = models.AutoField(primary_key=True)
     course_code = models.CharField(max_length=20, unique=True)
@@ -54,6 +64,67 @@ class Course(models.Model):
 
     def __str__(self):
         return f"{self.course_code} · {self.course_title}"
+
+
+class NewsPost(models.Model):
+    class Audience(models.TextChoices):
+        COURSE = "course", _("Course students")
+        UNIVERSITY = "university", _("Entire university")
+        TEACHERS = "teachers", _("Teachers only")
+
+    author = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True)
+    audience = models.CharField(max_length=10, choices=Audience)
+    course = models.ForeignKey(Course, on_delete=models.CASCADE, null=True, blank=True)
+    title = models.CharField(max_length=150)
+    body = models.TextField(max_length=5000)
+    published_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["-published_at", "-pk"]
+        constraints = [models.CheckConstraint(
+            condition=models.Q(audience="course", course__isnull=False)
+            | models.Q(audience__in=["university", "teachers"], course__isnull=True),
+            name="news_audience_matches_course",
+        )]
+
+
+class FluorographyCertificate(models.Model):
+    class Status(models.TextChoices):
+        PENDING = "pending", _("Awaiting review")
+        APPROVED = "approved", _("Accepted")
+        RETURNED = "returned", _("Returned for correction")
+
+    student = models.ForeignKey(Student, on_delete=models.CASCADE, related_name="fluorography_certificates")
+    examined_on = models.DateField()
+    document = models.FileField(upload_to=fluorography_upload)
+    submitted_at = models.DateTimeField(auto_now_add=True)
+    status = models.CharField(max_length=8, choices=Status, default=Status.PENDING)
+    reviewed_at = models.DateTimeField(null=True, blank=True)
+    reviewed_by = models.ForeignKey(Manager, on_delete=models.SET_NULL, null=True, blank=True)
+    review_note = models.CharField(max_length=500, blank=True)
+
+    class Meta:
+        ordering = ["-submitted_at", "-pk"]
+        constraints = [
+            models.UniqueConstraint(fields=["student"], condition=models.Q(status="pending"),
+                                    name="one_pending_fluorography_per_student"),
+            models.CheckConstraint(
+                condition=models.Q(status="pending", reviewed_at__isnull=True, reviewed_by__isnull=True, review_note="")
+                | models.Q(status="approved", reviewed_at__isnull=False)
+                | (models.Q(status="returned", reviewed_at__isnull=False) & ~models.Q(review_note="")),
+                name="fluorography_review_matches_status",
+            ),
+        ]
+
+    @staticmethod
+    def expiry_date(examined_on):
+        year = examined_on.year + 1
+        last_day = monthrange(year, examined_on.month)[1]
+        return examined_on.replace(year=year, day=min(examined_on.day, last_day))
+
+    @property
+    def expires_on(self):
+        return self.expiry_date(self.examined_on)
 
 
 class CourseGradingPlan(models.Model):
