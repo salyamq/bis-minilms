@@ -1,0 +1,26 @@
+{% extends 'base.html' %}
+{% load i18n %}
+{% block page_actions %}<a class="button secondary" href="{% url 'fluorography' %}">{% translate "Back to student certificates" %}</a>{% endblock %}
+{% block content %}
+<section class="panel learning-panel stack campus-content">
+  <header>
+    <h2>{{ certificate.student.full_name }}</h2>
+    <p class="muted">{{ certificate.student.email }}</p>
+  </header>
+  <dl class="profile-details">
+    <dt>{% translate "Examination date" %}</dt><dd>{{ certificate.examined_on|date:'DATE_FORMAT' }}</dd>
+    <dt>{% translate "Status" %}</dt><dd>{% include 'campus/certificate_status.html' %}</dd>
+  </dl>
+  <p><a class="button secondary" href="{% url 'fluorography_document' certificate.pk %}">{% translate "Download certificate" %}</a></p>
+  {% if form %}
+  <form method="post" class="stack form-fields" data-edit-form>
+    {% csrf_token %}
+    {{ form.as_p }}
+    <button type="submit" class="button">{% translate "Save review" %}</button>
+  </form>
+  {% else %}
+  {% if certificate.review_note %}<p class="campus-message">{{ certificate.review_note }}</p>{% endif %}
+  <small class="muted">{% blocktranslate with date=certificate.reviewed_at|date:'DATETIME_FORMAT' %}Reviewed {{ date }}{% endblocktranslate %}</small>
+  {% endif %}
+</section>
+{% endblock %}
