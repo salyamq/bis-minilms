@@ -13,6 +13,43 @@
       } catch (error) {}
     });
   }
+  // Profile tabs: links to #section; the server can ask for a tab after a failed form.
+  document.querySelectorAll('[data-tabs]').forEach(list => {
+    const tabs = [...list.querySelectorAll('[role="tab"]')];
+    const panels = tabs.map(tab => document.getElementById(tab.getAttribute('aria-controls')));
+    const show = (id, focus) => {
+      tabs.forEach((tab, index) => {
+        const selected = tab.getAttribute('aria-controls') === id;
+        tab.setAttribute('aria-selected', String(selected));
+        tab.tabIndex = selected ? 0 : -1;
+        if (panels[index]) panels[index].hidden = !selected;
+        if (selected && focus) tab.focus();
+      });
+    };
+    const known = id => tabs.some(tab => tab.getAttribute('aria-controls') === id);
+    const fromHash = () => location.hash.slice(1);
+    const initial = [list.dataset.activeTab, fromHash()].find(known) || tabs[0].getAttribute('aria-controls');
+    show(initial, false);
+    tabs.forEach((tab, index) => {
+      tab.addEventListener('click', event => {
+        event.preventDefault();
+        const id = tab.getAttribute('aria-controls');
+        show(id, false);
+        history.replaceState(null, '', `#${id}`);
+      });
+      tab.addEventListener('keydown', event => {
+        if (event.key !== 'ArrowRight' && event.key !== 'ArrowLeft') return;
+        const next = tabs[(index + (event.key === 'ArrowRight' ? 1 : tabs.length - 1)) % tabs.length];
+        show(next.getAttribute('aria-controls'), true);
+      });
+    });
+    window.addEventListener('hashchange', () => { if (known(fromHash())) show(fromHash(), false); });
+  });
+  // Settings opened from "Change password": focus the first password field.
+  if (location.hash === '#password') {
+    document.querySelector('#password input[type="password"]')?.focus();
+  }
+
   const editors = [...document.querySelectorAll('[data-edit-form]')];
   const dirtyForms = new Set();
   let submitting = false;

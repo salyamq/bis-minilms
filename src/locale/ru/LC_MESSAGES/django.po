@@ -1,13 +1,18 @@
+
 msgid ""
 msgstr ""
-"Project-Id-Version: MiniLMS\n"
+"Project-Id-Version:  MiniLMS\n"
 "Report-Msgid-Bugs-To: \n"
 "POT-Creation-Date: 2026-11-16 12:02+0500\n"
+"PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
+"Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language: ru\n"
-"MIME-Version: 1.0\n"
-"Content-Type: text/plain; charset=UTF-8\n"
-"Content-Transfer-Encoding: 8bit\n"
+"Language-Team: ru <LL@li.org>\n"
 "Plural-Forms: nplurals=4; plural=(n%10==1 && n%100!=11 ? 0 : n%10>=2 && n%10<=4 && (n%100<12 || n%100>14) ? 1 : n%10==0 || (n%10>=5 && n%10<=9) || (n%100>=11 && n%100<=14)? 2 : 3);\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=utf-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Generated-By: Babel 2.18.0\n"
 
 #: attendance/api.py:22
 msgid "CSRF verification failed."
@@ -82,6 +87,7 @@ msgid "Pass the previous video tests to unlock this lesson."
 msgstr "Сдайте тесты к предыдущим видео, чтобы открыть этот урок."
 
 #: attendance/learning.py:120
+#, python-format
 msgid "Watch at least 90% of the video before taking the test."
 msgstr "Перед тестом посмотрите не менее 90% видео."
 
@@ -1496,3 +1502,302 @@ msgstr "Далее"
 
 msgid "Manager workspace"
 msgstr "Кабинет менеджера"
+
+msgid "Learning platform"
+msgstr "Учебная платформа"
+
+#, python-format
+msgid "Academic week %(week)s"
+msgstr "Учебная неделя %(week)s"
+
+msgid "Every certificate you sent and the manager's decision."
+msgstr "Все отправленные справки и решение менеджера."
+
+msgid "PDF, JPEG or PNG, up to 10 MB. A certificate is valid for one year from the examination date."
+msgstr "PDF, JPEG или PNG, до 10 МБ. Справка действует один год с даты обследования."
+
+msgid "Students see the window on their Check-in page and mark themselves Present while it is open. Their marks appear on the Attendance page."
+msgstr "Студенты видят окно на странице «Отметка на занятии» и отмечаются, пока оно открыто. Отметки появляются на странице посещаемости."
+
+msgid "All 15 weeks"
+msgstr "Все 15 недель"
+
+msgid "Choose a lesson"
+msgstr "Выберите занятие"
+
+msgid "Week"
+msgstr "Неделя"
+
+msgid "Or jump to a date"
+msgstr "Или перейти к дате"
+
+msgid "This lesson"
+msgstr "Это занятие"
+
+msgid "Overview"
+msgstr "Обзор"
+
+msgid "Search finds news by title or text."
+msgstr "Поиск находит новости по заголовку или тексту."
+
+msgid "Search finds news, assignments, video lessons and course materials that you can open. Try “SQL” or “Databases”."
+msgstr "Поиск находит доступные вам новости, задания, видеоуроки и материалы курса. Попробуйте «SQL» или «Databases»."
+
+msgid "Search news"
+msgstr "Поиск по новостям"
+
+msgid "News, assignments, video lessons, materials…"
+msgstr "Новости, задания, видеоуроки, материалы…"
+
+msgid "Clear"
+msgstr "Очистить"
+
+#, python-format
+msgid "Academic week %(week)s of 15"
+msgstr "Учебная неделя %(week)s из 15"
+
+msgid "Select the week in the Lesson menu above. The student list opens after you choose."
+msgstr "Выберите неделю в меню «Занятие» выше. Список студентов откроется после выбора."
+
+msgid "Weekly lessons"
+msgstr "Еженедельные занятия"
+
+msgid "Midterm"
+msgstr "Мидтерм"
+
+msgid "Week 8"
+msgstr "Неделя 8"
+
+msgid "Endterm"
+msgstr "Эндтерм"
+
+msgid "Week 15"
+msgstr "Неделя 15"
+
+msgid "Total"
+msgstr "Итого"
+
+msgid "Weekly lesson points come from the lesson grades. Midterm and endterm can be entered here or on the week 8 and week 15 lessons."
+msgstr "Баллы за занятия берутся из оценок за занятия. Мидтерм и эндтерм можно ввести здесь или на занятиях 8-й и 15-й недели."
+
+#, python-format
+msgid "%(count)s × %(each)s points"
+msgstr "%(count)s × %(each)s балла"
+
+msgid "GPA trend"
+msgstr "Динамика GPA"
+
+msgid "GPA after each week"
+msgstr "GPA после каждой недели"
+
+msgid "Week number below each point. GPA uses weekly lesson, midterm and endterm points recorded so far, weighted by credits."
+msgstr "Под каждой точкой — номер недели. GPA считается по уже выставленным баллам за занятия, мидтерм и эндтерм с учётом кредитов."
+
+msgid "The GPA trend appears after the first graded lesson."
+msgstr "Динамика GPA появится после первой оценки за занятие."
+
+msgid "Points"
+msgstr "Баллы"
+
+#, python-format
+msgid "%(kind)s: enter up to %(max)s points. The score is saved as the student's %(kind)s result."
+msgstr "%(kind)s: введите до %(max)s баллов. Балл сохраняется как результат студента (%(kind)s)."
+
+#, python-format
+msgid "Weekly lesson: up to %(max)s points. All weekly lessons share the lesson points equally."
+msgstr "Еженедельное занятие: до %(max)s баллов. Баллы за занятия поровну делятся между всеми неделями."
+
+#, python-format
+msgid "0–%(max)s. Leave blank to clear a grade."
+msgstr "0–%(max)s. Чтобы удалить оценку, оставьте поле пустым."
+
+msgid "Selected lesson"
+msgstr "Выбранное занятие"
+
+msgid "— = no grade yet. Week 8 is the midterm and week 15 the endterm."
+msgstr "— = оценки пока нет. 8-я неделя — мидтерм, 15-я — эндтерм."
+
+#, python-format
+msgid "of %(possible)s possible so far"
+msgstr "из %(possible)s возможных на сегодня"
+
+msgid "Enter your current password, then the new one twice."
+msgstr "Введите текущий пароль, затем дважды новый."
+
+msgid "Day"
+msgstr "День"
+
+msgid "Night"
+msgstr "Ночь"
+
+msgid "Use the account provided by your university."
+msgstr "Используйте учётную запись, выданную университетом."
+
+msgid "Day and night theme"
+msgstr "Дневная и ночная тема"
+
+msgid "Active profile"
+msgstr "Активный"
+
+msgid "Inactive profile"
+msgstr "Неактивный"
+
+msgid "Profile sections"
+msgstr "Разделы профиля"
+
+msgid "Student information"
+msgstr "Информация о студенте"
+
+msgid "Teacher information"
+msgstr "Информация о преподавателе"
+
+msgid "Manager information"
+msgstr "Информация о менеджере"
+
+msgid "Personal data"
+msgstr "Личные данные"
+
+msgid "Academic information"
+msgstr "Академическая информация"
+
+msgid "Courses"
+msgstr "Курсы"
+
+msgid "Current GPA"
+msgstr "Текущий GPA"
+
+msgid "Active students"
+msgstr "Активные студенты"
+
+msgid "Certificates awaiting review"
+msgstr "Справки на проверке"
+
+msgid "Contact information"
+msgstr "Контактная информация"
+
+msgid "Administrative data"
+msgstr "Административные данные"
+
+#, python-format
+msgid "There is no lesson on %(date)s. Choose a week in the Lesson menu."
+msgstr "%(date)s занятия нет. Выберите неделю в меню «Занятие»."
+
+msgid "In progress: calculated from points recorded so far"
+msgstr "В процессе: рассчитан по уже выставленным баллам"
+
+msgid "Total credits"
+msgstr "Всего кредитов"
+
+msgid "Semesters"
+msgstr "Семестров"
+
+msgid "Code"
+msgstr "Код"
+
+#, python-format
+msgid "%(earned)s of %(possible)s points so far"
+msgstr "%(earned)s из %(possible)s баллов на сегодня"
+
+msgid "Everything in one place"
+msgstr "Всё в одном месте"
+
+msgid "Schedule, attendance, grades, video lessons, assignments and news for students, teachers and managers."
+msgstr "Расписание, посещаемость, оценки, видеоуроки, задания и новости для студентов, преподавателей и менеджеров."
+
+msgid "weeks"
+msgstr "недель"
+
+msgid "Features"
+msgstr "Возможности"
+
+msgid "For students"
+msgstr "Студентам"
+
+msgid "Check in to class, watch lessons, submit assignments and follow your GPA."
+msgstr "Отмечайтесь на занятиях, смотрите уроки, сдавайте задания и следите за GPA."
+
+msgid "For teachers"
+msgstr "Преподавателям"
+
+msgid "Take attendance, grade 15 weekly lessons, the midterm and the endterm."
+msgstr "Отмечайте посещаемость, оценивайте 15 недель занятий, мидтерм и эндтерм."
+
+msgid "For managers"
+msgstr "Менеджерам"
+
+msgid "Publish news and review fluorography certificates in the admin panel."
+msgstr "Публикуйте новости и проверяйте справки флюорографии в панели администратора."
+
+#, python-format
+msgid "Enter a whole number from 0 to %(max)s, or null to clear the score."
+msgstr "Введите целое число от 0 до %(max)s или null, чтобы удалить оценку."
+
+msgid "Weekly lessons (total)"
+msgstr "Еженедельные занятия (всего)"
+
+#, python-format
+msgid "Split equally across %(count)s weekly lessons."
+msgstr "Делится поровну между %(count)s занятиями."
+
+msgid "This course has no weekly lessons. Set this component to 0."
+msgstr "В этом курсе нет еженедельных занятий. Укажите 0."
+
+#, python-format
+msgid "Use a multiple of %(count)s so every weekly lesson gets the same whole number of points."
+msgstr "Укажите число, кратное %(count)s, чтобы каждое занятие получило одинаковое целое число баллов."
+
+#, python-format
+msgid "Grades were not saved. Enter whole numbers from 0 to %(max)s."
+msgstr "Оценки не сохранены. Введите целые числа от 0 до %(max)s."
+
+msgid "Main"
+msgstr "Главное"
+
+msgid "Administration"
+msgstr "Администрирование"
+
+msgid "Learning"
+msgstr "Обучение"
+
+msgid "Academic"
+msgstr "Академическое"
+
+msgid "Personal"
+msgstr "Личное"
+
+msgid "Semester: 15 weeks"
+msgstr "Семестр: 15 недель"
+
+#, python-format
+msgid "Good morning, %(name)s"
+msgstr "Доброе утро, %(name)s"
+
+#, python-format
+msgid "Good afternoon, %(name)s"
+msgstr "Добрый день, %(name)s"
+
+#, python-format
+msgid "Good evening, %(name)s"
+msgstr "Добрый вечер, %(name)s"
+
+msgid "GPA for each semester"
+msgstr "GPA за каждый семестр"
+
+msgid "One point per semester, weighted by credits. The last point is the current semester, calculated from the points recorded so far."
+msgstr "Одна точка — один семестр, с учётом кредитов. Последняя точка — текущий семестр по уже выставленным баллам."
+
+msgid "One point per semester, weighted by credits."
+msgstr "Одна точка — один семестр, с учётом кредитов."
+
+msgid "The GPA trend appears after the first graded course."
+msgstr "Динамика GPA появится после первого оценённого курса."
+
+msgid "Spring"
+msgstr "Весна"
+
+msgid "Summer"
+msgstr "Лето"
+
+msgid "Fall"
+msgstr "Осень"
+

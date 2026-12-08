@@ -1,38 +1,47 @@
 {% extends 'base.html' %}
 {% load i18n %}
-{% block page_actions %}<a class="button secondary" href="{% url 'grades' %}?course={{ course.pk }}">{% translate "Lesson grades" %}</a>{% endblock %}
+{% block page_actions %}<a class="button secondary" href="{% url 'grades' %}?course={{ course.pk }}">← {% translate "Lesson grades" %}</a>{% endblock %}
 {% block content %}
 {% if plan_form %}
 <section class="panel learning-panel stack grade-plan">
-  <h2>{% translate "Course grading plan" %}</h2>
-  <p class="muted">{% translate "Set the maximum for each component before entering semester grades. The limits are fixed after saving and must total 100 points." %}</p>
+  <div class="card-title"><span class="card-icon"><svg class="icon" aria-hidden="true"><use href="#i-star"/></svg></span><div><h2>{% translate "Course grading plan" %}</h2><p class="muted">{% translate "Set the maximum for each component before entering semester grades. The limits are fixed after saving and must total 100 points." %}</p></div></div>
   <form method="post" class="stack">
     {% csrf_token %}
     {{ plan_form.non_field_errors }}
-    <div class="form-fields">{% for field in plan_form %}<div class="form-field">{{ field.label_tag }}{{ field }}{{ field.errors }}</div>{% endfor %}</div>
+    <div class="form-fields plan-fields">{% for field in plan_form %}{% include 'field.html' %}{% endfor %}</div>
     <div><button type="submit" name="save_plan" value="1" class="button">{% translate "Save grading plan" %}</button></div>
   </form>
 </section>
 {% else %}
+<div class="plan-summary">
+  <div><span>{% translate "Weekly lessons" %}</span><strong>{{ plan.lessons }}</strong><small>{% blocktranslate with count=limits.weekly_lessons each=limits.per_lesson %}{{ count }} × {{ each }} points{% endblocktranslate %}</small></div>
+  <div><span>{% translate "Midterm" %}</span><strong>{{ plan.midterm_one }}</strong><small>{% translate "Week 8" %}</small></div>
+  <div><span>{% translate "Endterm" %}</span><strong>{{ plan.final_exam }}</strong><small>{% translate "Week 15" %}</small></div>
+  <div><span>{% translate "Assignments" %}</span><strong>{{ plan.assignments }}</strong></div>
+  {% if plan.videos %}<div><span>{% translate "Video lessons" %}</span><strong>{{ plan.videos }}</strong></div>{% endif %}
+  <div class="plan-total"><span>{% translate "Total" %}</span><strong>100</strong></div>
+</div>
 <form method="post" data-edit-form {% if grade_form.is_bound %}data-unsaved{% endif %}>
   {% csrf_token %}<input type="hidden" name="revision" value="{{ grade_revision }}">
   <section class="table-card">
     <div class="table-heading"><h2>{{ course.course_code }} · {{ course.course_title }}</h2><span class="saved-label" data-save-state aria-live="polite">{% if grade_form.is_bound %}{% translate "Unsaved changes" %}{% else %}{% translate "Saved" %}{% endif %}</span></div>
     <div class="table-scroll"><table>
       <thead><tr><th scope="col">{% translate "Student" %}</th>
+        <th scope="col">{% translate "Weekly lessons" %} / {{ plan.lessons }}</th>
         {% for column in grade_columns %}<th scope="col">{{ column.label }} / {{ column.maximum }}</th>{% endfor %}
         {% if plan.assignments %}<th scope="col">{% translate "Assignments" %} / {{ plan.assignments }}</th>{% endif %}
         {% if plan.videos %}<th scope="col">{% translate "Video lessons" %} / {{ plan.videos }}</th>{% endif %}
         <th scope="col">{% translate "Points earned" %} / 100</th></tr></thead>
       <tbody>{% for row in grade_rows %}
         <tr><th scope="row">{{ row.enrollment.student.full_name }}</th>
+          <td>{{ row.points.components.lessons.score|floatformat:'-2' }}</td>
           {% for field in row.fields %}<td><label class="sr-only" for="{{ field.id_for_label }}">{{ field.label }}</label>{{ field }}{% for error in field.errors %}<p class="field-error" role="alert">{{ error }}</p>{% endfor %}</td>{% endfor %}
           {% if plan.assignments %}<td>{{ row.points.components.assignments.score|floatformat:'-2' }}{% if row.points.pending_assignments %}<small>{% translate "Pending" %}</small>{% endif %}</td>{% endif %}
           {% if plan.videos %}<td>{{ row.points.components.videos.score|floatformat:'-2' }}</td>{% endif %}
           <td><strong>{{ row.points.total|floatformat:'-2' }}</strong>{% if not row.points.ready %}<small>{% translate "In progress" %}</small>{% endif %}</td></tr>
       {% empty %}<tr><td colspan="{{ grade_column_count }}" class="empty">{% translate "No students enrolled." %}</td></tr>{% endfor %}</tbody>
     </table></div>
-    <div class="save-bar"><span class="muted">{% translate "Leave a field blank to clear its score. Assignment reviews and passed video tests contribute points automatically." %}</span><button type="submit" class="button" {% if not grade_rows %}disabled{% endif %}>{% translate "Save final grades" %}</button></div>
+    <div class="save-bar"><span class="muted">{% translate "Weekly lesson points come from the lesson grades. Midterm and endterm can be entered here or on the week 8 and week 15 lessons." %}</span><button type="submit" class="button" {% if not grade_rows %}disabled{% endif %}>{% translate "Save final grades" %}</button></div>
   </section>
 </form>
 {% endif %}

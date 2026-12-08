@@ -1,15 +1,23 @@
 {% extends 'base.html' %}
 {% load i18n %}
-{% block page_actions %}{% if course %}<a class="button secondary" href="{% url 'final_grades' course.pk %}">{% translate "Final course grades" %}</a>{% endif %}{% endblock %}
+{% block page_actions %}{% if course %}<a class="button button-accent" href="{% url 'final_grades' course.pk %}"><svg class="icon" aria-hidden="true"><use href="#i-star"/></svg>{% translate "Final course grades" %}</a>{% endif %}{% endblock %}
 {% block content %}
 {% if courses %}{% include 'context_selector.html' %}{% endif %}
 {% if lesson %}
+<div class="limit-strip">
+  <svg class="icon" aria-hidden="true"><use href="#i-info"/></svg>
+  {% if exam_lesson %}
+  <span>{% blocktranslate with kind=lesson.get_kind_display max=grade_limit %}{{ kind }}: enter up to {{ max }} points. The score is saved as the student's {{ kind }} result.{% endblocktranslate %}</span>
+  {% else %}
+  <span>{% blocktranslate with max=grade_limit %}Weekly lesson: up to {{ max }} points. All weekly lessons share the lesson points equally.{% endblocktranslate %}</span>
+  {% endif %}
+</div>
 <form method="post" id="grades" data-edit-form {% if grade_form.is_bound %}data-unsaved{% endif %}>{% csrf_token %}<input type="hidden" name="revision" value="{{ grade_revision }}">
   <section class="table-card"><div class="table-heading"><h2>{% translate "Lesson grades" %} <span class="count">{{ grade_rows|length }}</span></h2><span class="saved-label" data-save-state aria-live="polite">{% if grade_form.is_bound %}{% translate "Unsaved changes" %}{% else %}{% translate "Saved" %}{% endif %}</span></div>
-    <div class="table-scroll"><table><thead><tr><th scope="col">{% translate "Student" %}</th><th scope="col">{% translate "Score / 100" %}</th></tr></thead><tbody>
-    {% for row in grade_rows %}<tr><th scope="row"><div class="student-cell">{% include 'avatar.html' %}<div><strong>{{ row.enrollment.student.full_name }}</strong><small>{{ row.enrollment.student.email }}</small></div></div></th><td><label class="sr-only" for="{{ row.field.id_for_label }}">{{ row.field.label }}</label>{{ row.field }}{% for error in row.field.errors %}<p class="field-error" role="alert">{{ error }}</p>{% endfor %}</td></tr>{% empty %}<tr><td colspan="2" class="empty">{% translate "No active students." %}</td></tr>{% endfor %}
+    <div class="table-scroll"><table><thead><tr><th scope="col">{% translate "Student" %}</th><th scope="col">{% translate "Points" %} / {{ grade_limit }}</th></tr></thead><tbody>
+    {% for row in grade_rows %}<tr><th scope="row"><div class="student-cell">{% include 'avatar.html' %}<div><strong>{{ row.enrollment.student.full_name }}</strong><small>{{ row.enrollment.student.email }}</small></div></div></th><td><label class="sr-only" for="{{ row.field.id_for_label }}">{{ row.field.label }}</label><div class="grade-cell">{{ row.field }}<span class="muted">/ {{ grade_limit }}</span></div>{% for error in row.field.errors %}<p class="field-error" role="alert">{{ error }}</p>{% endfor %}</td></tr>{% empty %}<tr><td colspan="2" class="empty">{% translate "No active students." %}</td></tr>{% endfor %}
     </tbody></table></div>
-    <div class="save-bar"><span class="muted">{% translate "0–100. Leave blank to clear a grade." %}</span><button class="button" type="submit" {% if not grade_rows %}disabled{% endif %}>{% translate "Save grades" %}</button></div>
+    <div class="save-bar"><span class="muted">{% blocktranslate with max=grade_limit %}0–{{ max }}. Leave blank to clear a grade.{% endblocktranslate %}</span><button class="button" type="submit" {% if not grade_rows %}disabled{% endif %}>{% translate "Save grades" %}</button></div>
   </section>
 </form>
 {% else %}{% include 'empty_course.html' %}{% endif %}

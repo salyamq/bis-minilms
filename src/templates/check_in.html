@@ -4,7 +4,7 @@
 {% if courses %}{% include 'context_selector.html' %}{% endif %}
 {% if lesson %}
 <section class="panel check-in-panel">
-  <div class="panel-heading"><h2>{% translate "Student check-in" %}</h2><span class="window-badge {{ window_state }}">{% if window_state == 'open' %}{% translate "Open now" %}{% elif window_state == 'scheduled' %}{% translate "Scheduled" %}{% else %}{% translate "Closed" %}{% endif %}</span></div>
+  <div class="panel-heading"><span class="card-icon"><svg class="icon" aria-hidden="true"><use href="#i-clock"/></svg></span><h2>{% translate "Student check-in" %}</h2><span class="window-badge {{ window_state }}">{% if window_state == 'open' %}{% translate "Open now" %}{% elif window_state == 'scheduled' %}{% translate "Scheduled" %}{% else %}{% translate "Closed" %}{% endif %}</span></div>
   {% if window_form.errors %}<div class="notice error" role="alert">{{ window_form.errors }}</div>{% endif %}
   {% if window_state == 'open' or window_state == 'scheduled' %}
   <div class="window-details"><span class="muted">{% if window_state == 'open' %}{% translate "Closes in" %}{% else %}{% translate "Opens in" %}{% endif %}</span><strong class="countdown" data-countdown="{% if window_state == 'open' %}{{ lesson.check_in_closes_at|date:'c' }}{% else %}{{ lesson.check_in_opens_at|date:'c' }}{% endif %}">—</strong><p>{{ lesson.check_in_opens_at|date:'DATE_FORMAT' }} {{ lesson.check_in_opens_at|date:'H:i' }} – {{ lesson.check_in_closes_at|date:'DATE_FORMAT' }} {{ lesson.check_in_closes_at|date:'H:i' }} · {% translate "Almaty time" %} (UTC+5)</p></div>
@@ -15,6 +15,7 @@
     <button class="button" type="submit">{% translate "Open check-in" %}</button>
   </form>
   {% endif %}
+  <p class="muted check-in-hint">{% translate "Students see the window on their Check-in page and mark themselves Present while it is open. Their marks appear on the Attendance page." %}</p>
 </section>
 {% else %}{% include 'empty_course.html' %}{% endif %}
 {% endblock %}

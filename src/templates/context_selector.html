@@ -1,29 +1,43 @@
 {% load i18n %}
 <section class="context-bar" aria-label="{% translate 'Course and lesson selection' %}">
   <form method="get" action="{% url section %}" class="context-field" data-selector-form>
-    {% if attendance_date %}<input type="hidden" name="date" value="{{ attendance_date|date:'Y-m-d' }}">{% endif %}
+    {% if selected_student %}<input type="hidden" name="student" value="{{ selected_student.student_id }}">{% endif %}
     <label for="course-select">{% translate "Course" %}</label>
     <div class="select-row"><select id="course-select" name="course" data-auto-submit>
       {% if role == 'student' and section != 'journal' %}<option value="">{% translate "All courses" %}</option>{% endif %}
       {% for item in courses %}<option value="{{ item.pk }}" {% if item.pk == course.pk %}selected{% endif %}>{{ item.course_code }} · {{ item.course_title }}</option>{% endfor %}
     </select><button class="button secondary selector-submit" type="submit">{% translate "Open course" %}</button></div>
   </form>
-  {% if attendance_date %}
-  <form method="get" action="{% url 'attendance' %}" class="context-field">
+  {% if lessons %}
+  <form method="get" action="{% url section %}" class="context-field lesson-field" data-selector-form>
     <input type="hidden" name="course" value="{{ course.pk }}">
-    <label for="attendance-date">{% translate "Date" %}</label>
+    {% if selected_student %}<input type="hidden" name="student" value="{{ selected_student.student_id }}">{% endif %}
+    <label for="lesson-select">{% translate "Lesson" %}</label>
+    <div class="select-row"><select id="lesson-select" name="lesson" data-auto-submit>
+      {% if section == 'journal' %}<option value="">{% translate "All 15 weeks" %}</option>{% elif not lesson %}<option value="" selected disabled>{% translate "Choose a lesson" %}</option>{% endif %}
+      {% for item in lessons %}<option value="{{ item.pk }}" {% if lesson and item.pk == lesson.pk %}selected{% endif %}>{% translate "Week" %} {{ item.week }} · {{ item.lesson_date|date:'j M' }} · {% if item.kind == 'lesson' %}{{ item.topic }}{% else %}{{ item.get_kind_display }}{% endif %}</option>{% endfor %}
+    </select><button class="button secondary selector-submit" type="submit">{% translate "Open lesson" %}</button></div>
+  </form>
+  {% endif %}
+  {% if attendance_date %}
+  <form method="get" action="{% url 'attendance' %}" class="context-field date-field">
+    <input type="hidden" name="course" value="{{ course.pk }}">
+    <label for="attendance-date">{% translate "Or jump to a date" %}</label>
     <div class="select-row attendance-date-row">
       <input id="attendance-date" name="date" type="date" value="{{ attendance_date|date:'Y-m-d' }}" required>
       <button class="button secondary" type="submit">{% translate "Open" %}</button>
-      <a class="button secondary" href="{% url 'attendance' %}?course={{ course.pk }}">{% translate "Today" %}</a>
+      <a class="button secondary" href="{% url 'attendance' %}?course={{ course.pk }}&amp;date={% now 'Y-m-d' %}">{% translate "Today" %}</a>
     </div>
   </form>
   {% endif %}
-  {% if lesson or lessons %}
-  <form method="get" action="{% url section %}" class="context-field lesson-field" data-selector-form>
-    <input type="hidden" name="course" value="{{ course.pk }}">
-    <label for="lesson-select">{% translate "Lesson" %}</label>
-    <div class="select-row"><select id="lesson-select" name="lesson" data-auto-submit>{% if not lesson %}<option value="" selected disabled>{% translate "Lesson" %}</option>{% endif %}{% for item in lessons %}<option value="{{ item.pk }}" {% if item.pk == lesson.pk %}selected{% endif %}>{{ item.lesson_date|date:'DATE_FORMAT' }} · {{ item.topic }}</option>{% endfor %}</select><button class="button secondary selector-submit" type="submit">{% translate "Open lesson" %}</button></div>
-  </form>
-  {% endif %}
 </section>
+{% if lesson and role == 'teacher' and section != 'journal' %}
+<nav class="lesson-tabs" aria-label="{% translate 'This lesson' %}">
+  <div class="lesson-title"><span class="eyebrow">{% if lesson.week %}{% translate "Week" %} {{ lesson.week }} · {% endif %}{{ lesson.lesson_date|date:'DATE_FORMAT' }}</span><strong>{{ lesson.topic }}</strong>{% if lesson.kind != 'lesson' %}<span class="badge exam">{{ lesson.get_kind_display }}</span>{% endif %}</div>
+  <div class="segmented">
+    <a href="{% url 'lesson_attendance' lesson.pk %}" {% if section == 'attendance' %}aria-current="page"{% endif %}>{% translate "Attendance" %}</a>
+    <a href="{% url 'lesson_check_in' lesson.pk %}" {% if section == 'check_in' %}aria-current="page"{% endif %}>{% translate "Check-in" %}</a>
+    <a href="{% url 'lesson_grades' lesson.pk %}" {% if section == 'grades' %}aria-current="page"{% endif %}>{% translate "Grades" %}</a>
+  </div>
+</nav>
+{% endif %}

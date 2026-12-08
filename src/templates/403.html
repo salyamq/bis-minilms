@@ -1,4 +1,4 @@
 {% extends 'base.html' %}
 {% load i18n %}
 {% block title %}{% translate "Access denied" %}{% endblock %}
-{% block body %}<main class="error-page"><h1>{% translate "Access denied" %}</h1><p>{% translate "This page isn't available to your account." %}</p><a class="button" href="{% url 'dashboard' %}">{% translate "Back to workspace" %}</a></main>{% endblock %}
+{% block body %}<main class="error-page" id="content"><svg class="icon" aria-hidden="true"><use href="#i-shield"/></svg><h1>{% translate "Access denied" %}</h1><p>{% translate "This page isn't available to your account." %}</p><a class="button" href="{% url 'dashboard' %}">{% translate "Back to workspace" %}</a></main>{% endblock %}

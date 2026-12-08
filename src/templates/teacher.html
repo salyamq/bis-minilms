@@ -18,15 +18,7 @@
   </section>
 </form>
 {% elif course %}
-<section class="panel check-in-panel">
-  {% if lesson_form %}
-  <div class="panel-heading"><h2>{% translate "Add a lesson for today" %}</h2></div>
-  <form method="post" action="{% url 'attendance' %}?course={{ course.pk }}&amp;date={{ attendance_date|date:'Y-m-d' }}">
-    {% csrf_token %}
-    <div class="form-fields">{% for field in lesson_form %}<div class="form-field">{{ field.label_tag }}{{ field }}{{ field.errors }}</div>{% endfor %}</div>
-    <button class="button" type="submit">{% translate "Add lesson and take attendance" %}</button>
-  </form>
-  {% else %}<h2>{% translate "No lessons on this date." %}</h2>{% endif %}
-</section>
+{% if no_lesson_on_date %}<div class="notice warning" role="status">{% blocktranslate with date=attendance_date|date:'DATE_FORMAT' %}There is no lesson on {{ date }}. Choose a week in the Lesson menu.{% endblocktranslate %}</div>{% endif %}
+{% include 'empty_course.html' %}
 {% else %}{% include 'empty_course.html' %}{% endif %}
 {% endblock %}

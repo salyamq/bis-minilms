@@ -2,7 +2,10 @@
 {% load i18n %}
 {% block title %}{% translate "Sign in" %}{% endblock %}
 {% block body %}
-<main class="login-layout"><div class="login-card"><header class="public-header"><a class="brand" href="{% url 'welcome' %}">minilms</a>{% include 'preferences.html' %}</header><h1>{% translate "Sign in" %}</h1>
+<main class="login-layout" id="content"><div class="login-card">
+<header class="public-header"><a class="brand" href="{% url 'welcome' %}"><svg class="brand-mark" aria-hidden="true"><use href="#i-logo"/></svg><span>MiniLMS<small>{% translate "Learning platform" %}</small></span></a>{% include 'preferences.html' %}</header>
+<h1>{% translate "Sign in" %}</h1>
+<p class="muted login-hint">{% translate "Use the account provided by your university." %}</p>
 {% if form.errors %}<div class="notice error" role="alert">{% translate "Incorrect username or password." %}</div>{% endif %}
-<form method="post">{% csrf_token %}<div class="form-field"><label for="id_username">{% translate "Username" %}</label><input id="id_username" name="username" value="{{ form.username.value|default:'' }}" autocomplete="username" required autofocus maxlength="150"></div><div class="form-field"><label for="id_password">{% translate "Password" %}</label><input id="id_password" name="password" type="password" autocomplete="current-password" required></div><input type="hidden" name="next" value="{{ next }}"><button class="button" type="submit">{% translate "Sign in" %}</button></form></div></main>
+<form method="post">{% csrf_token %}<div class="form-field"><label for="id_username">{% translate "Username" %}</label><input id="id_username" name="username" value="{{ form.username.value|default:'' }}" autocomplete="username" required autofocus maxlength="150"></div><div class="form-field"><label for="id_password">{% translate "Password" %}</label><input id="id_password" name="password" type="password" autocomplete="current-password" required></div><input type="hidden" name="next" value="{{ next }}"><button class="button button-large" type="submit">{% translate "Sign in" %}</button></form></div></main>
 {% endblock %}
