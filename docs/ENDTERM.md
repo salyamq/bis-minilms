@@ -6,12 +6,12 @@ Students need one place to check their schedule, submit course work, and track w
 
 ## Aim
 
-Build a small learning management system that students, teachers, and campus managers can use to complete their daily academic and administrative tasks.
+Build, by the end of week 15 of the Fall 2026 semester, a trilingual (EN/KK/RU) learning management system in which students, teachers, and campus managers complete 10 core academic and administrative tasks — from weekly attendance to a GPA trend — in one role-protected web app.
 
 ## Objectives
 
 1. Let an enrolled student find a scheduled lesson, complete a timed check-in, and see the resulting attendance status.
-2. Let a teacher publish an assignment, review a submission, and record a score that appears in the student's progress breakdown.
+2. Give every course 15 weekly lessons (week 8 midterm, week 15 endterm) and let a teacher grade each week so the points appear in the student's journal, transcript, and GPA trend.
 3. Provide an English, Russian, and Kazakh interface and search results scoped to the current user's access.
 4. Let a student upload a certificate and a manager accept or return it through a dedicated review queue.
 5. Start a clean clone with generated local configuration, synthetic demo data, and repeatable tests.
@@ -34,17 +34,19 @@ Vendor documentation: [Moodle features](https://docs.moodle.org/503/en/Features)
 | **Opportunities** | **Threats** |
 | Add per-course analytics, better search ranking, and an institutional identity provider after the demo. | Incorrect deployment settings or permissions could expose uploaded documents. Concurrent changes require careful testing. |
 
+**Decision:** build MiniLMS as a self-hosted Django app focused on the KBTU-style weekly cycle (15 weeks, attendance, points, GPA trend) instead of extending Moodle or Classroom. Strengths cover our users' daily tasks; we accept PostgreSQL as a dependency and reduce the document-exposure threat with role checks and authenticated downloads.
+
 ## Use cases
 
 ![Use-case diagram for students, teachers, and managers](diagrams/use-cases.svg)
 
-Students use check-in, learning content, assignments, and certificates. Teachers open check-in windows, grade work, and find free rooms. Managers publish announcements and review certificates. Search follows the same course access and news audience rules.
+Four actors: **User** (common parent) signs in, switches language and theme, searches from the Dashboard, and edits the profile. **Student** checks in, views the journal by week and the transcript with the GPA trend, watches videos, submits assignments, and uploads a fluorography certificate. **Teacher** takes attendance for a chosen week, opens check-in, grades weekly lessons, the midterm and the endterm, manages assignments, and publishes course news. **Manager** publishes news and reviews certificates in the admin panel. 15 use cases in total.
 
 ## Entity relationships
 
 ![Core academic ER diagram with primary and foreign keys](diagrams/er.svg)
 
-The diagram shows the six central academic entities. The `Enrollment` table links a student with a course. An `AttendanceRecord` refers to one enrollment and one lesson. Teacher, student, and manager profiles link to Django users. `FluorographyCertificate` references the student and the reviewing manager. `NewsPost` references its author and optionally a course.
+The diagram shows eight central entities. `Enrollment` resolves the many-to-many relationship between `Student` and `Course`. `AttendanceRecord` and `Grade` each refer to one enrollment and one lesson (unique together). `Lesson.kind` marks the midterm (week 8) and endterm (week 15) lessons. `CourseGradingPlan` is one-to-one with `Course` and must total 100 points. Teacher, student, and manager profiles link to Django users. `FluorographyCertificate` references the student and the reviewing manager. `NewsPost` references its author and optionally a course.
 
 ## Architecture
 

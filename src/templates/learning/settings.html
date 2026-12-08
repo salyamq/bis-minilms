@@ -1,5 +1,32 @@
 {% extends 'base.html' %}{% load i18n %}
-{% block content %}<div class="learning-grid">
-<section class="panel learning-panel stack"><h2>{% translate "Appearance and language" %}</h2><p class="muted">{% translate "Use the language menu and theme switch at the top of the page. Your choice is saved in this browser." %}</p><h2>{% translate "In-app notifications" %}</h2><p class="muted">{% translate "Notifications and upcoming deadlines appear on your dashboard." %}</p><form method="post" class="stack form-fields" data-edit-form>{% csrf_token %}<input type="hidden" name="action" value="notifications">{{ form.as_p }}<button class="button">{% translate "Save settings" %}</button></form></section>
-<section class="panel learning-panel stack"><h2>{% translate "Change password" %}</h2><form method="post" class="stack form-fields" data-edit-form>{% csrf_token %}<input type="hidden" name="action" value="password">{{ password_form.as_p }}<button class="button">{% translate "Change password" %}</button></form></section>
-<section class="panel learning-panel stack"><h2>{% translate "About MiniLMS" %}</h2><p>{% translate "App version" %}: <strong>{{ app_version }}</strong></p><p class="muted">{% translate "Video lessons, tests, assignments, course materials and academic records in one workspace." %}</p><p class="muted">{% translate "Time zone" %}: Asia/Almaty (UTC+5)</p></section></div>{% endblock %}
+{% block content %}
+<div class="settings-layout">
+  <section class="panel settings-card" id="password">
+    <div class="card-title"><span class="card-icon"><svg class="icon" aria-hidden="true"><use href="#i-lock"/></svg></span><div><h2>{% translate "Change password" %}</h2><p class="muted">{% translate "Enter your current password, then the new one twice." %}</p></div></div>
+    <form method="post" class="stack form-fields" data-edit-form>{% csrf_token %}<input type="hidden" name="action" value="password">
+      {{ password_form.non_field_errors }}
+      {% for field in password_form %}{% include 'field.html' %}{% endfor %}
+      <div><button class="button" type="submit">{% translate "Change password" %}</button></div>
+    </form>
+  </section>
+  <div class="settings-side">
+    <section class="panel settings-card">
+      <div class="card-title"><span class="card-icon"><svg class="icon" aria-hidden="true"><use href="#i-bell"/></svg></span><div><h2>{% translate "In-app notifications" %}</h2><p class="muted">{% translate "Notifications and upcoming deadlines appear on your dashboard." %}</p></div></div>
+      <form method="post" class="stack form-fields" data-edit-form>{% csrf_token %}<input type="hidden" name="action" value="notifications">
+        {% for field in form %}{% include 'field.html' %}{% endfor %}
+        <div><button class="button" type="submit">{% translate "Save settings" %}</button></div>
+      </form>
+    </section>
+    <section class="panel settings-card">
+      <div class="card-title"><span class="card-icon"><svg class="icon" aria-hidden="true"><use href="#i-palette"/></svg></span><div><h2>{% translate "Appearance and language" %}</h2><p class="muted">{% translate "Use the language menu and theme switch at the top of the page. Your choice is saved in this browser." %}</p></div></div>
+    </section>
+    <section class="panel settings-card">
+      <div class="card-title"><span class="card-icon"><svg class="icon" aria-hidden="true"><use href="#i-info"/></svg></span><div><h2>{% translate "About MiniLMS" %}</h2><p class="muted">{% translate "Video lessons, tests, assignments, course materials and academic records in one workspace." %}</p></div></div>
+      <dl class="info-grid compact">
+        <div><dt>{% translate "App version" %}</dt><dd><strong>{{ app_version }}</strong></dd></div>
+        <div><dt>{% translate "Time zone" %}</dt><dd>Asia/Almaty (UTC+5)</dd></div>
+      </dl>
+    </section>
+  </div>
+</div>
+{% endblock %}

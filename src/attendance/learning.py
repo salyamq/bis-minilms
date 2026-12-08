@@ -10,7 +10,7 @@ from django.contrib.auth.decorators import login_required
 from django.contrib.auth.forms import PasswordChangeForm
 from django.core.exceptions import PermissionDenied
 from django.db import transaction
-from django.db.models import Count, Q
+from django.db.models import Count, Q, Sum
 from django.http import Http404, JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
@@ -19,12 +19,12 @@ from django.utils.translation import gettext as _
 from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_GET, require_http_methods, require_POST
 
-from .academics import absence_summary, attendance_totals, passing_attempts
+from .academics import absence_summary, attendance_totals, passing_attempts, student_transcript
 from .campus import student_certificate_context
 from .files import private_file
 from .learning_forms import AssignmentForm, ProfileForm, RenameForm, ResourceForm, ReviewForm, SettingsForm, SubmissionForm
-from .models import (AccountSettings, Assignment, Course, Enrollment, LearningFile, Notification,
-                     QuizAttempt, Submission, VideoLecture, VideoProgress)
+from .models import (AccountSettings, Assignment, Course, Enrollment, FluorographyCertificate, LearningFile,
+                     Notification, QuizAttempt, Submission, VideoLecture, VideoProgress)
 from .workspace import account, query_id, workspace_context
 
 
@@ -415,15 +415,35 @@ def profile(request):
         messages.success(request, _("Profile updated."))
         return redirect('profile')
     context = workspace_context(person, role, 'profile')
-    context.update(form=form, preferences=preferences)
+    context.update(form=form, preferences=preferences, summary=profile_summary(person, role))
     status = 400 if profile_update else 200
+    if profile_update:
+        context['active_tab'] = 'personal'
     if role == 'student':
         context['fluorography'], certificate_status = student_certificate_context(request, person, upload=certificate_upload)
         if certificate_upload:
             if certificate_status == 302:
                 return redirect(reverse('profile') + '#fluorography')
             status = certificate_status
+            context['active_tab'] = 'fluorography'
     return render(request, 'profile.html', context, status=status)
+
+
+def profile_summary(person, role):
+    """Facts shown on the profile's information tab, taken from records the app already keeps."""
+    if role == 'student':
+        enrollments = Enrollment.objects.filter(student=person).exclude(enrollment_status=Enrollment.Status.WITHDRAWN)
+        gpa, trend = student_transcript(person)[1:]
+        return {'courses': enrollments.count(),
+                'credits': enrollments.aggregate(total=Sum('course__credits'))['total'] or 0,
+                'gpa': gpa if gpa is not None else (trend[-1]['gpa'] if trend else None),
+                'active': enrollments.filter(enrollment_status=Enrollment.Status.ACTIVE).exists()}
+    if role == 'teacher':
+        courses = Course.objects.filter(teacher=person)
+        students = Enrollment.objects.filter(course__in=courses, enrollment_status=Enrollment.Status.ACTIVE)
+        return {'courses': courses.count(), 'students': students.values('student').distinct().count(), 'active': True}
+    pending = FluorographyCertificate.objects.filter(status=FluorographyCertificate.Status.PENDING).count()
+    return {'pending': pending, 'active': True}
 
 
 @login_required

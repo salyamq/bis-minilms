@@ -1,38 +1,4 @@
-{% load i18n %}
 <div class="campus-content" id="fluorography">
-  <section class="panel learning-panel stack">
-    <h2>{% if in_profile %}{% translate "Fluorography" %}{% else %}{% translate "Annual certificate" %}{% endif %}</h2>
-    <div class="certificate-status">{% include 'campus/coverage.html' %}</div>
-    {% if pending and not form.errors %}
-    <p class="muted">{% translate "Your latest certificate is awaiting review." %}</p>
-    {% else %}
-    <form method="post" action="{% if in_profile %}{% url 'profile' %}#fluorography{% else %}{% url 'fluorography' %}{% endif %}" enctype="multipart/form-data" class="stack form-fields" data-edit-form>
-      {% csrf_token %}
-      {% if in_profile %}<input type="hidden" name="action" value="fluorography">{% endif %}
-      {{ form.as_p }}
-      <button class="button" type="submit">{% translate "Send for review" %}</button>
-    </form>
-    {% endif %}
-  </section>
-  <section class="panel learning-panel stack">
-    <h2>{% translate "Submission history" %}</h2>
-    <ul class="attachment-list">
-      {% for certificate in page %}
-      <li>
-        <div class="certificate-submission">
-          <div class="learning-actions">
-            <strong>{{ certificate.examined_on|date:'DATE_FORMAT' }}</strong>
-            {% include 'campus/certificate_status.html' %}
-          </div>
-          <small class="muted">{% blocktranslate with date=certificate.submitted_at|date:'DATETIME_FORMAT' %}Submitted {{ date }}{% endblocktranslate %}</small>
-          {% if certificate.review_note %}<p class="campus-message">{{ certificate.review_note }}</p>{% endif %}
-        </div>
-        <a class="text-link" href="{% url 'fluorography_document' certificate.pk %}">{% translate "Download certificate" %}</a>
-      </li>
-      {% empty %}
-      <li class="muted">{% translate "No certificates submitted yet." %}</li>
-      {% endfor %}
-    </ul>
-    {% include 'campus/pagination.html' with anchor='#fluorography' %}
-  </section>
+  {% include 'campus/certificate_upload.html' with latest=page.object_list.0 %}
+  {% include 'campus/certificate_history.html' %}
 </div>

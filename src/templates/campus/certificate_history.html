@@ -1,0 +1,22 @@
+{% load i18n %}
+<section class="panel learning-panel stack">
+  <div class="card-title"><span class="card-icon"><svg class="icon" aria-hidden="true"><use href="#i-history"/></svg></span><div><h2>{% translate "Submission history" %}</h2><p class="muted">{% translate "Every certificate you sent and the manager's decision." %}</p></div></div>
+  <ul class="attachment-list">
+    {% for certificate in page %}
+    <li>
+      <div class="certificate-submission">
+        <div class="learning-actions">
+          <strong>{{ certificate.examined_on|date:'DATE_FORMAT' }}</strong>
+          {% include 'campus/certificate_status.html' %}
+        </div>
+        <small class="muted">{% blocktranslate with date=certificate.submitted_at|date:'DATETIME_FORMAT' %}Submitted {{ date }}{% endblocktranslate %}</small>
+        {% if certificate.review_note %}<p class="campus-message">{{ certificate.review_note }}</p>{% endif %}
+      </div>
+      <a class="text-link" href="{% url 'fluorography_document' certificate.pk %}">{% translate "Download certificate" %}</a>
+    </li>
+    {% empty %}
+    <li class="muted">{% translate "No certificates submitted yet." %}</li>
+    {% endfor %}
+  </ul>
+  {% include 'campus/pagination.html' with anchor=history_anchor|default:'#fluorography' %}
+</section>

@@ -1,29 +1,82 @@
 {% extends 'base.html' %}
 {% load i18n %}
 {% block content %}
-<div class="profile-panel">
-  <section class="panel learning-panel stack">
-    <div class="panel-heading">
-      {% include 'avatar.html' with self_avatar=True %}
-      <h2>{{ person.full_name }}</h2>
-    </div>
-    <dl class="profile-details">
-      <dt>{% translate "Username" %}</dt><dd>{{ request.user.username }}</dd>
-      <dt>{% translate "Role" %}</dt><dd>{{ role_label }}</dd>
-      <dt>{% translate "Joined" %}</dt><dd>{{ person.created_at|date:'DATE_FORMAT' }}</dd>
+<section class="panel profile-hero">
+  <div class="profile-photo">{% include 'avatar.html' with self_avatar=True large=True %}</div>
+  <div class="profile-identity">
+    <h2>{{ person.full_name }}</h2>
+    <p class="mono">ID: {{ request.user.username }}</p>
+    <p class="muted">{{ role_label }}{% if role == 'student' and preferences.group %} · {{ preferences.group }}{% endif %}</p>
+    {% if summary.active %}<span class="badge Present">{% translate "Active profile" %}</span>{% else %}<span class="badge">{% translate "Inactive profile" %}</span>{% endif %}
+  </div>
+  <div class="profile-actions">
+    <a class="button secondary" href="{% url 'settings' %}#password"><svg class="icon" aria-hidden="true"><use href="#i-lock"/></svg>{% translate "Change password" %}</a>
+  </div>
+</section>
+
+<div class="tabs" role="tablist" aria-label="{% translate 'Profile sections' %}" data-tabs data-active-tab="{{ active_tab|default:'' }}">
+  <a class="tab" role="tab" href="#info" id="tab-info" aria-controls="info"><svg class="icon" aria-hidden="true"><use href="#i-cap"/></svg>{% if role == 'student' %}{% translate "Student information" %}{% elif role == 'teacher' %}{% translate "Teacher information" %}{% else %}{% translate "Manager information" %}{% endif %}</a>
+  <a class="tab" role="tab" href="#personal" id="tab-personal" aria-controls="personal"><svg class="icon" aria-hidden="true"><use href="#i-user"/></svg>{% translate "Personal data" %}</a>
+  {% if role == 'student' %}
+  <a class="tab" role="tab" href="#fluorography" id="tab-fluorography" aria-controls="fluorography"><svg class="icon" aria-hidden="true"><use href="#i-heart"/></svg>{% translate "Fluorography" %}</a>
+  <a class="tab" role="tab" href="#history" id="tab-history" aria-controls="history"><svg class="icon" aria-hidden="true"><use href="#i-history"/></svg>{% translate "Submission history" %}</a>
+  {% endif %}
+</div>
+
+<section class="tab-panel" id="info" role="tabpanel" aria-labelledby="tab-info">
+  <div class="panel info-panel">
+    <h3 class="info-heading">{% translate "Academic information" %}</h3>
+    <dl class="info-grid">
+      <div><dt>{% translate "Full name" %}</dt><dd>{{ person.full_name }}</dd></div>
+      <div><dt>{% translate "Username" %}</dt><dd>{{ request.user.username }}</dd></div>
+      <div><dt>{% translate "Role" %}</dt><dd>{{ role_label }}</dd></div>
+      {% if role == 'student' %}
+      <div><dt>{% translate "Group" %}</dt><dd>{{ preferences.group|default:'—' }}</dd></div>
+      <div><dt>{% translate "Courses" %}</dt><dd>{{ summary.courses }}</dd></div>
+      <div><dt>{% translate "Credits" %}</dt><dd>{{ summary.credits }}</dd></div>
+      <div><dt>{% translate "Cumulative GPA" %}</dt><dd>{{ summary.gpa|floatformat:2|default:'—' }}</dd></div>
+      {% elif role == 'teacher' %}
+      <div><dt>{% translate "Courses" %}</dt><dd>{{ summary.courses }}</dd></div>
+      <div><dt>{% translate "Active students" %}</dt><dd>{{ summary.students }}</dd></div>
+      {% else %}
+      <div><dt>{% translate "Certificates awaiting review" %}</dt><dd>{{ summary.pending }}</dd></div>
+      {% endif %}
     </dl>
+    <h3 class="info-heading">{% translate "Contact information" %}</h3>
+    <dl class="info-grid">
+      <div><dt>{% translate "Email" %}</dt><dd>{{ person.email }}</dd></div>
+      <div><dt>{% translate "About me" %}</dt><dd>{{ preferences.bio|default:'—'|linebreaksbr }}</dd></div>
+    </dl>
+    <h3 class="info-heading">{% translate "Administrative data" %}</h3>
+    <dl class="info-grid">
+      <div><dt>{% translate "Status" %}</dt><dd>{% if summary.active %}{% translate "Active profile" %}{% else %}{% translate "Inactive profile" %}{% endif %}</dd></div>
+      <div><dt>{% translate "Joined" %}</dt><dd>{{ person.created_at|date:'DATE_FORMAT' }}</dd></div>
+      {% if role == 'student' %}<div><dt>{% translate "Fluorography" %}</dt><dd class="certificate-status">{% include 'campus/coverage.html' with approved=fluorography.approved today=fluorography.today %}</dd></div>{% endif %}
+    </dl>
+  </div>
+</section>
+
+<section class="tab-panel" id="personal" role="tabpanel" aria-labelledby="tab-personal">
+  <div class="panel learning-panel">
+    <div class="card-title"><span class="card-icon"><svg class="icon" aria-hidden="true"><use href="#i-user"/></svg></span><div><h2>{% translate "Personal data" %}</h2><p class="muted">{% translate "Photo: PNG, JPEG or WebP, up to 5 MB." %}</p></div></div>
     <form method="post" enctype="multipart/form-data" class="stack form-fields" data-edit-form>
       {% csrf_token %}
-      {{ form.as_p }}
-      <p class="muted">{% translate "Photo: PNG, JPEG or WebP, up to 5 MB." %}</p>
+      {{ form.non_field_errors }}
+      <div class="field-grid">{% for field in form %}{% include 'field.html' %}{% endfor %}</div>
       <div class="learning-actions">
-        <button class="button">{% translate "Save profile" %}</button>
+        <button class="button" type="submit">{% translate "Save profile" %}</button>
         <a class="button secondary" href="{% url 'settings' %}">{% translate "Settings" %}</a>
       </div>
     </form>
-  </section>
-  {% if role == 'student' %}
-    {% include 'campus/student_certificates.html' with form=fluorography.form today=fluorography.today approved=fluorography.approved page=fluorography.page pending=fluorography.pending in_profile=True %}
-  {% endif %}
-</div>
+  </div>
+</section>
+
+{% if role == 'student' %}
+<section class="tab-panel" id="fluorography" role="tabpanel" aria-labelledby="tab-fluorography">
+  {% include 'campus/certificate_upload.html' with form=fluorography.form today=fluorography.today approved=fluorography.approved pending=fluorography.pending latest=fluorography.page.object_list.0 in_profile=True %}
+</section>
+<section class="tab-panel" id="history" role="tabpanel" aria-labelledby="tab-history">
+  {% include 'campus/certificate_history.html' with page=fluorography.page history_anchor='#history' %}
+</section>
+{% endif %}
 {% endblock %}

@@ -1,0 +1,23 @@
+{% load i18n %}
+<section class="panel learning-panel stack certificate-card">
+  <div class="card-title"><span class="card-icon"><svg class="icon" aria-hidden="true"><use href="#i-heart"/></svg></span><div><h2>{% if in_profile %}{% translate "Fluorography" %}{% else %}{% translate "Annual certificate" %}{% endif %}</h2><p class="muted">{% translate "PDF, JPEG or PNG, up to 10 MB. A certificate is valid for one year from the examination date." %}</p></div></div>
+  <div class="certificate-status">{% include 'campus/coverage.html' %}</div>
+  {% if latest %}
+  <div class="latest-submission">
+    <span class="muted">{% translate "Latest submission" %}</span>
+    {% include 'campus/certificate_status.html' with certificate=latest %}
+    {% if latest.status == 'returned' and latest.review_note %}<p class="campus-message">{{ latest.review_note }}</p>{% endif %}
+  </div>
+  {% endif %}
+  {% if pending and not form.errors %}
+  <p class="notice info">{% translate "Your latest certificate is awaiting review." %}</p>
+  {% else %}
+  <form method="post" action="{% if in_profile %}{% url 'profile' %}#fluorography{% else %}{% url 'fluorography' %}{% endif %}" enctype="multipart/form-data" class="stack form-fields" data-edit-form>
+    {% csrf_token %}
+    {% if in_profile %}<input type="hidden" name="action" value="fluorography">{% endif %}
+    {{ form.non_field_errors }}
+    <div class="field-grid">{% for field in form %}{% include 'field.html' %}{% endfor %}</div>
+    <div><button class="button" type="submit">{% translate "Send for review" %}</button></div>
+  </form>
+  {% endif %}
+</section>

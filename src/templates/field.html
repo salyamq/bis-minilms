@@ -1,0 +1,13 @@
+{% if field.is_hidden %}{{ field }}{% elif field.field.widget.input_type == 'checkbox' %}
+<div class="form-field switch-field">
+  <label class="switch" for="{{ field.id_for_label }}">{{ field }}<span class="switch-track" aria-hidden="true"></span><span class="switch-label">{{ field.label }}</span></label>
+  {% if field.help_text %}<small class="helptext">{{ field.help_text }}</small>{% endif %}
+  {% for error in field.errors %}<p class="field-error" role="alert">{{ error }}</p>{% endfor %}
+</div>
+{% else %}
+<div class="form-field">
+  {{ field.label_tag }}{{ field }}
+  {% if field.help_text %}<div class="helptext">{{ field.help_text }}</div>{% endif %}
+  {% for error in field.errors %}<p class="field-error" role="alert">{{ error }}</p>{% endfor %}
+</div>
+{% endif %}
