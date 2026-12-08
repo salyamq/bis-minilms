@@ -1,5 +1,113 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="980" height="490" viewBox="0 0 980 490" role="img">
-<title>Core academic entities</title><desc>Teacher, Course, Lesson, Student, Enrollment and AttendanceRecord with primary and foreign keys.</desc>
-<defs><marker id="arrow" markerWidth="9" markerHeight="8" refX="8" refY="4" orient="auto"><path d="M0 0 L8 4 L0 8 Z" fill="#567064"/></marker></defs>
-<g font-family="Arial, sans-serif"><rect width="980" height="490" rx="14" fill="#f4f2ec"/>
-<text x="32" y="42" font-size="26" font-weight="bold" text-anchor="start" fill="#1d3129">Core academic entities</text><rect x="40" y="92" width="245" height="128" rx="10" fill="#fffdf8" stroke="#829788" stroke-width="1.5"/><rect x="40" y="92" width="245" height="35" rx="10" fill="#dae7dc" stroke="#829788" stroke-width="1.5"/><text x="55" y="116" font-size="18" font-weight="bold" text-anchor="start" fill="#1d3129">Teacher</text><text x="55" y="150" font-size="16" font-weight="normal" text-anchor="start" fill="#1d3129">PK teacher_id</text><text x="55" y="173" font-size="16" font-weight="normal" text-anchor="start" fill="#1d3129">FK user_id</text><rect x="365" y="92" width="245" height="128" rx="10" fill="#fffdf8" stroke="#829788" stroke-width="1.5"/><rect x="365" y="92" width="245" height="35" rx="10" fill="#dae7dc" stroke="#829788" stroke-width="1.5"/><text x="380" y="116" font-size="18" font-weight="bold" text-anchor="start" fill="#1d3129">Course</text><text x="380" y="150" font-size="16" font-weight="normal" text-anchor="start" fill="#1d3129">PK course_id</text><text x="380" y="173" font-size="16" font-weight="normal" text-anchor="start" fill="#1d3129">FK teacher_id</text><rect x="690" y="92" width="245" height="128" rx="10" fill="#fffdf8" stroke="#829788" stroke-width="1.5"/><rect x="690" y="92" width="245" height="35" rx="10" fill="#dae7dc" stroke="#829788" stroke-width="1.5"/><text x="705" y="116" font-size="18" font-weight="bold" text-anchor="start" fill="#1d3129">Lesson</text><text x="705" y="150" font-size="16" font-weight="normal" text-anchor="start" fill="#1d3129">PK lesson_id</text><text x="705" y="173" font-size="16" font-weight="normal" text-anchor="start" fill="#1d3129">FK course_id</text><rect x="40" y="305" width="245" height="128" rx="10" fill="#fffdf8" stroke="#829788" stroke-width="1.5"/><rect x="40" y="305" width="245" height="35" rx="10" fill="#dae7dc" stroke="#829788" stroke-width="1.5"/><text x="55" y="329" font-size="18" font-weight="bold" text-anchor="start" fill="#1d3129">Student</text><text x="55" y="363" font-size="16" font-weight="normal" text-anchor="start" fill="#1d3129">PK student_id</text><text x="55" y="386" font-size="16" font-weight="normal" text-anchor="start" fill="#1d3129">FK user_id</text><rect x="365" y="305" width="245" height="128" rx="10" fill="#fffdf8" stroke="#829788" stroke-width="1.5"/><rect x="365" y="305" width="245" height="35" rx="10" fill="#dae7dc" stroke="#829788" stroke-width="1.5"/><text x="380" y="329" font-size="18" font-weight="bold" text-anchor="start" fill="#1d3129">Enrollment</text><text x="380" y="363" font-size="16" font-weight="normal" text-anchor="start" fill="#1d3129">PK enrollment_id</text><text x="380" y="386" font-size="16" font-weight="normal" text-anchor="start" fill="#1d3129">FK student_id</text><text x="380" y="409" font-size="16" font-weight="normal" text-anchor="start" fill="#1d3129">FK course_id</text><rect x="690" y="305" width="245" height="128" rx="10" fill="#fffdf8" stroke="#829788" stroke-width="1.5"/><rect x="690" y="305" width="245" height="35" rx="10" fill="#dae7dc" stroke="#829788" stroke-width="1.5"/><text x="705" y="329" font-size="18" font-weight="bold" text-anchor="start" fill="#1d3129">AttendanceRecord</text><text x="705" y="363" font-size="16" font-weight="normal" text-anchor="start" fill="#1d3129">PK attendance_id</text><text x="705" y="386" font-size="16" font-weight="normal" text-anchor="start" fill="#1d3129">FK enrollment_id</text><text x="705" y="409" font-size="16" font-weight="normal" text-anchor="start" fill="#1d3129">FK lesson_id</text><path d="M285 148 H364" fill="none" stroke="#567064" stroke-width="2" marker-end="url(#arrow)"/><text x="292" y="139" font-size="14" font-weight="normal" text-anchor="start" fill="#1d3129">1</text><text x="349" y="139" font-size="14" font-weight="normal" text-anchor="start" fill="#1d3129">N</text><path d="M610 148 H689" fill="none" stroke="#567064" stroke-width="2" marker-end="url(#arrow)"/><text x="617" y="139" font-size="14" font-weight="normal" text-anchor="start" fill="#1d3129">1</text><text x="674" y="139" font-size="14" font-weight="normal" text-anchor="start" fill="#1d3129">N</text><path d="M285 361 H364" fill="none" stroke="#567064" stroke-width="2" marker-end="url(#arrow)"/><text x="292" y="352" font-size="14" font-weight="normal" text-anchor="start" fill="#1d3129">1</text><text x="349" y="352" font-size="14" font-weight="normal" text-anchor="start" fill="#1d3129">N</text><path d="M610 361 H689" fill="none" stroke="#567064" stroke-width="2" marker-end="url(#arrow)"/><text x="617" y="352" font-size="14" font-weight="normal" text-anchor="start" fill="#1d3129">1</text><text x="674" y="352" font-size="14" font-weight="normal" text-anchor="start" fill="#1d3129">N</text><path d="M488 220 V304" fill="none" stroke="#567064" stroke-width="2" marker-end="url(#arrow)"/><text x="497" y="240" font-size="14" font-weight="normal" text-anchor="start" fill="#1d3129">1</text><text x="497" y="289" font-size="14" font-weight="normal" text-anchor="start" fill="#1d3129">N</text><path d="M813 220 V304" fill="none" stroke="#567064" stroke-width="2" marker-end="url(#arrow)"/><text x="822" y="240" font-size="14" font-weight="normal" text-anchor="start" fill="#1d3129">1</text><text x="822" y="289" font-size="14" font-weight="normal" text-anchor="start" fill="#1d3129">N</text><text x="40" y="464" font-size="15" font-weight="normal" text-anchor="start" fill="#1d3129">PK  primary key     FK  foreign key     1 to N  one-to-many</text></g></svg>
+<svg xmlns="http://www.w3.org/2000/svg" width="1220" height="660" viewBox="0 0 1220 660" role="img">
+<title>MiniLMS ER diagram</title><desc>Eight core entities with primary keys, foreign keys and one-to-many relationships.</desc>
+<rect width="1220" height="660" rx="18" fill="#eef1f8"/>
+<text x="30" y="50" font-family="Inter, Segoe UI, Arial, sans-serif" font-size="24" font-weight="bold" fill="#24358f" text-anchor="start">MiniLMS — core entities (ER diagram)</text>
+<path d="M275,160 H335" fill="none" stroke="#5b6385" stroke-width="2"/>
+<text x="288" y="152" font-family="Inter, Segoe UI, Arial, sans-serif" font-size="15" font-weight="bold" fill="#24358f" text-anchor="middle">1</text>
+<text x="322" y="152" font-family="Inter, Segoe UI, Arial, sans-serif" font-size="15" font-weight="bold" fill="#24358f" text-anchor="middle">N</text>
+<path d="M580,160 H640" fill="none" stroke="#5b6385" stroke-width="2"/>
+<text x="593" y="152" font-family="Inter, Segoe UI, Arial, sans-serif" font-size="15" font-weight="bold" fill="#24358f" text-anchor="middle">1</text>
+<text x="627" y="152" font-family="Inter, Segoe UI, Arial, sans-serif" font-size="15" font-weight="bold" fill="#24358f" text-anchor="middle">N</text>
+<path d="M457,90 V68 H1067 V90" fill="none" stroke="#5b6385" stroke-width="2"/>
+<text x="447" y="84" font-family="Inter, Segoe UI, Arial, sans-serif" font-size="15" font-weight="bold" fill="#24358f" text-anchor="middle">1</text>
+<text x="1080" y="84" font-family="Inter, Segoe UI, Arial, sans-serif" font-size="15" font-weight="bold" fill="#24358f" text-anchor="middle">1</text>
+<path d="M275,450 H335" fill="none" stroke="#5b6385" stroke-width="2"/>
+<text x="288" y="442" font-family="Inter, Segoe UI, Arial, sans-serif" font-size="15" font-weight="bold" fill="#24358f" text-anchor="middle">1</text>
+<text x="322" y="442" font-family="Inter, Segoe UI, Arial, sans-serif" font-size="15" font-weight="bold" fill="#24358f" text-anchor="middle">N</text>
+<path d="M457,274 V380" fill="none" stroke="#5b6385" stroke-width="2"/>
+<text x="470" y="292" font-family="Inter, Segoe UI, Arial, sans-serif" font-size="15" font-weight="bold" fill="#24358f" text-anchor="middle">1</text>
+<text x="470" y="372" font-family="Inter, Segoe UI, Arial, sans-serif" font-size="15" font-weight="bold" fill="#24358f" text-anchor="middle">N</text>
+<path d="M580,450 H640" fill="none" stroke="#5b6385" stroke-width="2"/>
+<text x="593" y="442" font-family="Inter, Segoe UI, Arial, sans-serif" font-size="15" font-weight="bold" fill="#24358f" text-anchor="middle">1</text>
+<text x="627" y="442" font-family="Inter, Segoe UI, Arial, sans-serif" font-size="15" font-weight="bold" fill="#24358f" text-anchor="middle">N</text>
+<path d="M720,274 V380" fill="none" stroke="#5b6385" stroke-width="2"/>
+<text x="733" y="292" font-family="Inter, Segoe UI, Arial, sans-serif" font-size="15" font-weight="bold" fill="#24358f" text-anchor="middle">1</text>
+<text x="733" y="372" font-family="Inter, Segoe UI, Arial, sans-serif" font-size="15" font-weight="bold" fill="#24358f" text-anchor="middle">N</text>
+<path d="M845,274 V330 H1010 V380" fill="none" stroke="#5b6385" stroke-width="2"/>
+<text x="858" y="292" font-family="Inter, Segoe UI, Arial, sans-serif" font-size="15" font-weight="bold" fill="#24358f" text-anchor="middle">1</text>
+<text x="1022" y="372" font-family="Inter, Segoe UI, Arial, sans-serif" font-size="15" font-weight="bold" fill="#24358f" text-anchor="middle">N</text>
+<path d="M457,564 V605 H1067 V538" fill="none" stroke="#5b6385" stroke-width="2"/>
+<text x="470" y="584" font-family="Inter, Segoe UI, Arial, sans-serif" font-size="15" font-weight="bold" fill="#24358f" text-anchor="middle">1</text>
+<text x="1080" y="556" font-family="Inter, Segoe UI, Arial, sans-serif" font-size="15" font-weight="bold" fill="#24358f" text-anchor="middle">N</text>
+<rect x="30" y="90" width="245" height="158" rx="12" fill="#ffffff" stroke="#c3ccef" stroke-width="1.5"/>
+<path d="M30,102 a12,12 0 0 1 12,-12 h221 a12,12 0 0 1 12,12 v28 h-245 Z" fill="#24358f"/>
+<text x="44" y="116" font-family="Inter, Segoe UI, Arial, sans-serif" font-size="17" font-weight="bold" fill="#ffffff" text-anchor="start">Teacher</text>
+<text x="44" y="150" font-family="Inter, Segoe UI, Arial, sans-serif" font-size="13" font-weight="bold" fill="#24358f" text-anchor="start">PK</text>
+<text x="74" y="150" font-family="Inter, Segoe UI, Arial, sans-serif" font-size="15" font-weight="bold" fill="#141a3a" text-anchor="start">teacher_id</text>
+<text x="44" y="176" font-family="Inter, Segoe UI, Arial, sans-serif" font-size="13" font-weight="bold" fill="#3d63e0" text-anchor="start">FK</text>
+<text x="74" y="176" font-family="Inter, Segoe UI, Arial, sans-serif" font-size="15" font-weight="normal" fill="#3d63e0" text-anchor="start">user_id</text>
+<text x="74" y="202" font-family="Inter, Segoe UI, Arial, sans-serif" font-size="15" font-weight="normal" fill="#5b6385" text-anchor="start">full_name</text>
+<text x="74" y="228" font-family="Inter, Segoe UI, Arial, sans-serif" font-size="15" font-weight="normal" fill="#5b6385" text-anchor="start">email</text>
+<rect x="335" y="90" width="245" height="184" rx="12" fill="#ffffff" stroke="#c3ccef" stroke-width="1.5"/>
+<path d="M335,102 a12,12 0 0 1 12,-12 h221 a12,12 0 0 1 12,12 v28 h-245 Z" fill="#24358f"/>
+<text x="349" y="116" font-family="Inter, Segoe UI, Arial, sans-serif" font-size="17" font-weight="bold" fill="#ffffff" text-anchor="start">Course</text>
+<text x="349" y="150" font-family="Inter, Segoe UI, Arial, sans-serif" font-size="13" font-weight="bold" fill="#24358f" text-anchor="start">PK</text>
+<text x="379" y="150" font-family="Inter, Segoe UI, Arial, sans-serif" font-size="15" font-weight="bold" fill="#141a3a" text-anchor="start">course_id</text>
+<text x="349" y="176" font-family="Inter, Segoe UI, Arial, sans-serif" font-size="13" font-weight="bold" fill="#3d63e0" text-anchor="start">FK</text>
+<text x="379" y="176" font-family="Inter, Segoe UI, Arial, sans-serif" font-size="15" font-weight="normal" fill="#3d63e0" text-anchor="start">teacher_id</text>
+<text x="379" y="202" font-family="Inter, Segoe UI, Arial, sans-serif" font-size="15" font-weight="normal" fill="#5b6385" text-anchor="start">course_code</text>
+<text x="379" y="228" font-family="Inter, Segoe UI, Arial, sans-serif" font-size="15" font-weight="normal" fill="#5b6385" text-anchor="start">credits</text>
+<text x="379" y="254" font-family="Inter, Segoe UI, Arial, sans-serif" font-size="15" font-weight="normal" fill="#5b6385" text-anchor="start">semester</text>
+<rect x="640" y="90" width="245" height="184" rx="12" fill="#ffffff" stroke="#c3ccef" stroke-width="1.5"/>
+<path d="M640,102 a12,12 0 0 1 12,-12 h221 a12,12 0 0 1 12,12 v28 h-245 Z" fill="#24358f"/>
+<text x="654" y="116" font-family="Inter, Segoe UI, Arial, sans-serif" font-size="17" font-weight="bold" fill="#ffffff" text-anchor="start">Lesson</text>
+<text x="654" y="150" font-family="Inter, Segoe UI, Arial, sans-serif" font-size="13" font-weight="bold" fill="#24358f" text-anchor="start">PK</text>
+<text x="684" y="150" font-family="Inter, Segoe UI, Arial, sans-serif" font-size="15" font-weight="bold" fill="#141a3a" text-anchor="start">lesson_id</text>
+<text x="654" y="176" font-family="Inter, Segoe UI, Arial, sans-serif" font-size="13" font-weight="bold" fill="#3d63e0" text-anchor="start">FK</text>
+<text x="684" y="176" font-family="Inter, Segoe UI, Arial, sans-serif" font-size="15" font-weight="normal" fill="#3d63e0" text-anchor="start">course_id</text>
+<text x="684" y="202" font-family="Inter, Segoe UI, Arial, sans-serif" font-size="15" font-weight="normal" fill="#5b6385" text-anchor="start">lesson_date</text>
+<text x="684" y="228" font-family="Inter, Segoe UI, Arial, sans-serif" font-size="15" font-weight="normal" fill="#5b6385" text-anchor="start">kind (lesson/midterm/endterm)</text>
+<text x="684" y="254" font-family="Inter, Segoe UI, Arial, sans-serif" font-size="15" font-weight="normal" fill="#5b6385" text-anchor="start">topic, room</text>
+<rect x="945" y="90" width="245" height="210" rx="12" fill="#ffffff" stroke="#c3ccef" stroke-width="1.5"/>
+<path d="M945,102 a12,12 0 0 1 12,-12 h221 a12,12 0 0 1 12,12 v28 h-245 Z" fill="#24358f"/>
+<text x="959" y="116" font-family="Inter, Segoe UI, Arial, sans-serif" font-size="17" font-weight="bold" fill="#ffffff" text-anchor="start">CourseGradingPlan</text>
+<text x="959" y="150" font-family="Inter, Segoe UI, Arial, sans-serif" font-size="13" font-weight="bold" fill="#24358f" text-anchor="start">PK</text>
+<text x="989" y="150" font-family="Inter, Segoe UI, Arial, sans-serif" font-size="15" font-weight="bold" fill="#141a3a" text-anchor="start">id</text>
+<text x="959" y="176" font-family="Inter, Segoe UI, Arial, sans-serif" font-size="13" font-weight="bold" fill="#3d63e0" text-anchor="start">FK</text>
+<text x="989" y="176" font-family="Inter, Segoe UI, Arial, sans-serif" font-size="15" font-weight="normal" fill="#3d63e0" text-anchor="start">course_id (unique, 1:1)</text>
+<text x="989" y="202" font-family="Inter, Segoe UI, Arial, sans-serif" font-size="15" font-weight="normal" fill="#5b6385" text-anchor="start">lessons</text>
+<text x="989" y="228" font-family="Inter, Segoe UI, Arial, sans-serif" font-size="15" font-weight="normal" fill="#5b6385" text-anchor="start">midterm_one</text>
+<text x="989" y="254" font-family="Inter, Segoe UI, Arial, sans-serif" font-size="15" font-weight="normal" fill="#5b6385" text-anchor="start">final_exam</text>
+<text x="989" y="280" font-family="Inter, Segoe UI, Arial, sans-serif" font-size="15" font-weight="normal" fill="#5b6385" text-anchor="start">assignments, videos</text>
+<rect x="30" y="380" width="245" height="158" rx="12" fill="#ffffff" stroke="#c3ccef" stroke-width="1.5"/>
+<path d="M30,392 a12,12 0 0 1 12,-12 h221 a12,12 0 0 1 12,12 v28 h-245 Z" fill="#24358f"/>
+<text x="44" y="406" font-family="Inter, Segoe UI, Arial, sans-serif" font-size="17" font-weight="bold" fill="#ffffff" text-anchor="start">Student</text>
+<text x="44" y="440" font-family="Inter, Segoe UI, Arial, sans-serif" font-size="13" font-weight="bold" fill="#24358f" text-anchor="start">PK</text>
+<text x="74" y="440" font-family="Inter, Segoe UI, Arial, sans-serif" font-size="15" font-weight="bold" fill="#141a3a" text-anchor="start">student_id</text>
+<text x="44" y="466" font-family="Inter, Segoe UI, Arial, sans-serif" font-size="13" font-weight="bold" fill="#3d63e0" text-anchor="start">FK</text>
+<text x="74" y="466" font-family="Inter, Segoe UI, Arial, sans-serif" font-size="15" font-weight="normal" fill="#3d63e0" text-anchor="start">user_id</text>
+<text x="74" y="492" font-family="Inter, Segoe UI, Arial, sans-serif" font-size="15" font-weight="normal" fill="#5b6385" text-anchor="start">full_name</text>
+<text x="74" y="518" font-family="Inter, Segoe UI, Arial, sans-serif" font-size="15" font-weight="normal" fill="#5b6385" text-anchor="start">email</text>
+<rect x="335" y="380" width="245" height="184" rx="12" fill="#ffffff" stroke="#c3ccef" stroke-width="1.5"/>
+<path d="M335,392 a12,12 0 0 1 12,-12 h221 a12,12 0 0 1 12,12 v28 h-245 Z" fill="#24358f"/>
+<text x="349" y="406" font-family="Inter, Segoe UI, Arial, sans-serif" font-size="17" font-weight="bold" fill="#ffffff" text-anchor="start">Enrollment</text>
+<text x="349" y="440" font-family="Inter, Segoe UI, Arial, sans-serif" font-size="13" font-weight="bold" fill="#24358f" text-anchor="start">PK</text>
+<text x="379" y="440" font-family="Inter, Segoe UI, Arial, sans-serif" font-size="15" font-weight="bold" fill="#141a3a" text-anchor="start">enrollment_id</text>
+<text x="349" y="466" font-family="Inter, Segoe UI, Arial, sans-serif" font-size="13" font-weight="bold" fill="#3d63e0" text-anchor="start">FK</text>
+<text x="379" y="466" font-family="Inter, Segoe UI, Arial, sans-serif" font-size="15" font-weight="normal" fill="#3d63e0" text-anchor="start">student_id</text>
+<text x="349" y="492" font-family="Inter, Segoe UI, Arial, sans-serif" font-size="13" font-weight="bold" fill="#3d63e0" text-anchor="start">FK</text>
+<text x="379" y="492" font-family="Inter, Segoe UI, Arial, sans-serif" font-size="15" font-weight="normal" fill="#3d63e0" text-anchor="start">course_id</text>
+<text x="379" y="518" font-family="Inter, Segoe UI, Arial, sans-serif" font-size="15" font-weight="normal" fill="#5b6385" text-anchor="start">midterm_one_score</text>
+<text x="379" y="544" font-family="Inter, Segoe UI, Arial, sans-serif" font-size="15" font-weight="normal" fill="#5b6385" text-anchor="start">final_exam_score</text>
+<rect x="640" y="380" width="245" height="158" rx="12" fill="#ffffff" stroke="#c3ccef" stroke-width="1.5"/>
+<path d="M640,392 a12,12 0 0 1 12,-12 h221 a12,12 0 0 1 12,12 v28 h-245 Z" fill="#24358f"/>
+<text x="654" y="406" font-family="Inter, Segoe UI, Arial, sans-serif" font-size="17" font-weight="bold" fill="#ffffff" text-anchor="start">AttendanceRecord</text>
+<text x="654" y="440" font-family="Inter, Segoe UI, Arial, sans-serif" font-size="13" font-weight="bold" fill="#24358f" text-anchor="start">PK</text>
+<text x="684" y="440" font-family="Inter, Segoe UI, Arial, sans-serif" font-size="15" font-weight="bold" fill="#141a3a" text-anchor="start">attendance_id</text>
+<text x="654" y="466" font-family="Inter, Segoe UI, Arial, sans-serif" font-size="13" font-weight="bold" fill="#3d63e0" text-anchor="start">FK</text>
+<text x="684" y="466" font-family="Inter, Segoe UI, Arial, sans-serif" font-size="15" font-weight="normal" fill="#3d63e0" text-anchor="start">enrollment_id</text>
+<text x="654" y="492" font-family="Inter, Segoe UI, Arial, sans-serif" font-size="13" font-weight="bold" fill="#3d63e0" text-anchor="start">FK</text>
+<text x="684" y="492" font-family="Inter, Segoe UI, Arial, sans-serif" font-size="15" font-weight="normal" fill="#3d63e0" text-anchor="start">lesson_id</text>
+<text x="684" y="518" font-family="Inter, Segoe UI, Arial, sans-serif" font-size="15" font-weight="normal" fill="#5b6385" text-anchor="start">status</text>
+<rect x="945" y="380" width="245" height="158" rx="12" fill="#ffffff" stroke="#c3ccef" stroke-width="1.5"/>
+<path d="M945,392 a12,12 0 0 1 12,-12 h221 a12,12 0 0 1 12,12 v28 h-245 Z" fill="#24358f"/>
+<text x="959" y="406" font-family="Inter, Segoe UI, Arial, sans-serif" font-size="17" font-weight="bold" fill="#ffffff" text-anchor="start">Grade</text>
+<text x="959" y="440" font-family="Inter, Segoe UI, Arial, sans-serif" font-size="13" font-weight="bold" fill="#24358f" text-anchor="start">PK</text>
+<text x="989" y="440" font-family="Inter, Segoe UI, Arial, sans-serif" font-size="15" font-weight="bold" fill="#141a3a" text-anchor="start">id</text>
+<text x="959" y="466" font-family="Inter, Segoe UI, Arial, sans-serif" font-size="13" font-weight="bold" fill="#3d63e0" text-anchor="start">FK</text>
+<text x="989" y="466" font-family="Inter, Segoe UI, Arial, sans-serif" font-size="15" font-weight="normal" fill="#3d63e0" text-anchor="start">enrollment_id</text>
+<text x="959" y="492" font-family="Inter, Segoe UI, Arial, sans-serif" font-size="13" font-weight="bold" fill="#3d63e0" text-anchor="start">FK</text>
+<text x="989" y="492" font-family="Inter, Segoe UI, Arial, sans-serif" font-size="15" font-weight="normal" fill="#3d63e0" text-anchor="start">lesson_id</text>
+<text x="989" y="518" font-family="Inter, Segoe UI, Arial, sans-serif" font-size="15" font-weight="normal" fill="#5b6385" text-anchor="start">score</text>
+<text x="30" y="640" font-family="Inter, Segoe UI, Arial, sans-serif" font-size="14" font-weight="normal" fill="#5b6385" text-anchor="start">PK = primary key · FK = foreign key · 1 — N = one-to-many · Student ↔ Course is many-to-many through Enrollment · Course — CourseGradingPlan is 1:1</text>
+</svg>

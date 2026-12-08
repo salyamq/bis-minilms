@@ -128,9 +128,10 @@ class FluorographyCertificate(models.Model):
 
 
 class CourseGradingPlan(models.Model):
+    """Points out of 100. Weekly lesson points are split equally across the regular lessons."""
     course = models.OneToOneField(Course, on_delete=models.CASCADE, related_name="grading_plan")
+    lessons = models.PositiveSmallIntegerField()
     midterm_one = models.PositiveSmallIntegerField(validators=[MinValueValidator(1)])
-    midterm_two = models.PositiveSmallIntegerField(validators=[MinValueValidator(1)])
     assignments = models.PositiveSmallIntegerField()
     final_exam = models.PositiveSmallIntegerField(validators=[MinValueValidator(1)])
     videos = models.PositiveSmallIntegerField()
@@ -138,8 +139,8 @@ class CourseGradingPlan(models.Model):
     class Meta:
         constraints = [models.CheckConstraint(
             condition=models.Q(
-                midterm_one__gt=0, midterm_two__gt=0, final_exam__gt=0,
-                midterm_one=100 - models.F("midterm_two") - models.F("assignments")
+                midterm_one__gt=0, final_exam__gt=0,
+                midterm_one=100 - models.F("lessons") - models.F("assignments")
                 - models.F("final_exam") - models.F("videos"),
             ),
             name="course_grading_plan_totals_100",
@@ -159,7 +160,6 @@ class Enrollment(models.Model):
     enrollment_status = models.CharField(max_length=12, choices=Status, default=Status.ACTIVE)
     final_score = models.PositiveSmallIntegerField(null=True, blank=True, validators=[MaxValueValidator(100)])
     midterm_one_score = models.PositiveSmallIntegerField(null=True, blank=True, validators=[MaxValueValidator(100)])
-    midterm_two_score = models.PositiveSmallIntegerField(null=True, blank=True, validators=[MaxValueValidator(100)])
     final_exam_score = models.PositiveSmallIntegerField(null=True, blank=True, validators=[MaxValueValidator(100)])
 
     class Meta:
@@ -172,18 +172,24 @@ class Enrollment(models.Model):
                 name="valid_final_score",
             ),
             models.CheckConstraint(
-                condition=models.Q(midterm_one_score__lte=100, midterm_two_score__lte=100, final_exam_score__lte=100),
+                condition=models.Q(midterm_one_score__lte=100, final_exam_score__lte=100),
                 name="valid_semester_component_scores",
             ),
         ]
 
 
 class Lesson(models.Model):
+    class Kind(models.TextChoices):
+        LESSON = "lesson", _("Lesson")
+        MIDTERM = "midterm", _("Midterm")
+        ENDTERM = "endterm", _("Endterm")
+
     lesson_id = models.AutoField(primary_key=True)
     course = models.ForeignKey(Course, on_delete=models.CASCADE, related_name="lessons")
     lesson_date = models.DateField()
     topic = models.CharField(max_length=150)
     room = models.CharField(max_length=30)
+    kind = models.CharField(max_length=10, choices=Kind, default=Kind.LESSON)
     check_in_opens_at = models.DateTimeField(null=True, blank=True)
     check_in_closes_at = models.DateTimeField(null=True, blank=True)
 
@@ -202,6 +208,7 @@ class Lesson(models.Model):
                 ),
                 name="valid_check_in_window",
             ),
+            models.CheckConstraint(condition=models.Q(kind__in=["lesson", "midterm", "endterm"]), name="valid_lesson_kind"),
         ]
 
     @property
