@@ -3,6 +3,7 @@ from django.http import Http404
 from django.urls import reverse
 from django.utils.translation import gettext_lazy as _
 
+from .academics import course_weeks, current_week
 from .models import Course, Manager, Student, Teacher
 
 ROLE_LABELS = {"teacher": _("Teacher"), "student": _("Student"), "manager": _("Manager")}
@@ -17,24 +18,35 @@ SECTION_TITLES = {
 STUDENT_TITLES = {"attendance": _("My attendance"), "journal": _("My journal")}
 ACADEMIC_ROLES = ("teacher", "student")
 ALL_ROLES = (*ACADEMIC_ROLES, "manager")
+# Sidebar groups: (group label, ((section, icon, roles), ...)). Search lives inside the dashboard.
 NAVIGATION = (
-    ("dashboard", "panel", ALL_ROLES),
-    ("search", "search", ALL_ROLES),
-    ("news", "news", ALL_ROLES),
-    ("admin_panel", "panel", ("manager",)),
-    ("fluorography", "check", ("manager",)),
-    ("videos", "book", ACADEMIC_ROLES),
-    ("assignments", "check", ACADEMIC_ROLES),
-    ("resources", "book", ACADEMIC_ROLES),
-    ("schedule", "clock", ACADEMIC_ROLES),
-    ("attendance", "grid", ACADEMIC_ROLES),
-    ("check_in", "clock", ACADEMIC_ROLES),
-    ("grades", "check", ("teacher",)),
-    ("journal", "book", ACADEMIC_ROLES),
-    ("transcript", "book", ("student",)),
-    ("profile", "users", ALL_ROLES),
-    ("settings", "panel", ALL_ROLES),
+    (_("Main"), (
+        ("dashboard", "home", ALL_ROLES),
+        ("news", "news", ALL_ROLES),
+    )),
+    (_("Administration"), (
+        ("admin_panel", "shield", ("manager",)),
+        ("fluorography", "heart", ("manager",)),
+    )),
+    (_("Learning"), (
+        ("videos", "play", ACADEMIC_ROLES),
+        ("assignments", "task", ACADEMIC_ROLES),
+        ("resources", "folder", ACADEMIC_ROLES),
+    )),
+    (_("Academic"), (
+        ("schedule", "calendar", ACADEMIC_ROLES),
+        ("attendance", "grid", ACADEMIC_ROLES),
+        ("check_in", "clock", ACADEMIC_ROLES),
+        ("grades", "star", ("teacher",)),
+        ("journal", "book", ACADEMIC_ROLES),
+        ("transcript", "doc", ("student",)),
+    )),
+    (_("Personal"), (
+        ("profile", "user", ALL_ROLES),
+        ("settings", "gear", ALL_ROLES),
+    )),
 )
+# Lesson pages belong to these sidebar sections.
 LESSON_ROUTES = {"attendance": "lesson_attendance", "check_in": "lesson_check_in", "grades": "lesson_grades"}
 COURSE_SECTIONS = {"attendance", "check_in", "grades", "journal", "videos", "assignments", "resources"}
 
@@ -61,22 +73,27 @@ def workspace_context(person, role, section, course=None, lesson=None):
     else:
         courses = Course.objects.none()
 
+    # Links keep the selected course, never the lesson: the teacher always picks the lesson.
     navigation = []
-    for name, icon, roles in NAVIGATION:
-        if role not in roles:
-            continue
-        if lesson is not None and name in LESSON_ROUTES:
-            href = reverse(LESSON_ROUTES[name], args=[lesson.pk])
-        else:
+    for group, items in NAVIGATION:
+        links = []
+        for name, icon, roles in items:
+            if role not in roles:
+                continue
             href = reverse(name)
             if course is not None and name in COURSE_SECTIONS:
                 href += f"?course={course.pk}"
-        navigation.append({"name": name, "label": titles[name], "icon": icon, "href": href})
+            links.append({"name": name, "label": titles[name], "icon": icon, "href": href})
+        if links:
+            navigation.append({"label": group, "items": links})
 
+    lessons = course_weeks(course) if course is not None and role == "teacher" else []
+    if lesson is not None:
+        lesson.week = next((item.week for item in lessons if item.pk == lesson.pk), None)
     return {
         "person": person, "role": role, "section": section, "page_title": titles[section], "navigation": navigation,
         "role_label": ROLE_LABELS[role], "courses": courses, "course": course, "lesson": lesson,
-        "lessons": course.lessons.all() if course is not None and role == "teacher" else [],
+        "lessons": lessons, "academic_week": current_week(),
     }
 
 

@@ -1,4 +1,5 @@
 import os
+from datetime import date
 from pathlib import Path
 
 from django.core.exceptions import ImproperlyConfigured
@@ -77,5 +78,8 @@ SESSION_COOKIE_SAMESITE = "Lax"
 CSRF_FAILURE_VIEW = "attendance.api.csrf_failure"
 MEDIA_ROOT = BASE_DIR / "media"
 # Files are served only through authenticated, permission-checked views.
-APP_VERSION = "0.2.0"
+APP_VERSION = "0.3.0"
+# Monday of week 1. Courses have 15 weekly lessons; week 8 is the midterm and week 15 the endterm.
+SEMESTER_START = date.fromisoformat(os.getenv("MINILMS_SEMESTER_START", "2026-09-07"))
+SEMESTER_WEEKS = 15
 TEST_RUNNER = "config.testing.ProjectTestRunner"

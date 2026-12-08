@@ -8,7 +8,7 @@ from django.shortcuts import get_object_or_404
 from django.utils.translation import gettext as _
 from django.views.csrf import csrf_failure as default_csrf_failure
 
-from .academics import room_availability, scheduled_lessons
+from .academics import EXAM_FIELDS, grading_limits, lesson_limit, room_availability, scheduled_lessons
 from .forms import RoomAvailabilityForm
 from .models import AttendanceRecord, Enrollment, Grade, Lesson
 from .workspace import account
@@ -104,6 +104,16 @@ def update_record(request, person, role, lesson_id, enrollment_id, model, field)
             Enrollment.objects.select_for_update(), pk=enrollment_id, course=lesson.course,
             enrollment_status=Enrollment.Status.ACTIVE,
         )
+        if field == "score":
+            limit = lesson_limit(lesson, grading_limits(lesson.course))
+            if value is not None and value > limit:
+                return error(_("Enter a whole number from 0 to %(max)s, or null to clear the score.") % {"max": limit}, 400)
+            exam_field = EXAM_FIELDS.get(lesson.kind)
+            if exam_field:
+                # Midterm and endterm points are stored on the enrollment.
+                setattr(enrollment, f"{exam_field}_score", value)
+                enrollment.save(update_fields=[f"{exam_field}_score"])
+                return JsonResponse({"lesson_id": lesson_id, "enrollment_id": enrollment_id, field: value})
         records = model.objects.filter(enrollment=enrollment, lesson=lesson)
         if value is None:
             records.delete()

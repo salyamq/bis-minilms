@@ -7,19 +7,20 @@ from django.contrib.auth.decorators import login_required
 from django.core.exceptions import PermissionDenied
 from django.db import transaction
 from django.db.models import Q
-from django.http import Http404, HttpResponseBadRequest, HttpResponseNotAllowed
+from django.http import Http404, HttpResponseBadRequest
 from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
 from django.utils.dateparse import parse_date
 from django.utils.translation import gettext as _
 from django.views.decorators.http import require_GET, require_http_methods, require_POST
 
-from .academics import (MANUAL_GRADE_LABELS, absence_summary, attendance_totals, course_points, room_availability,
-                        scheduled_lessons, student_transcript, weekly_timetable)
-from .forms import (CheckInWindowForm, GradeRosterForm, GradingPlanForm, LessonForm, RoomAvailabilityForm,
-                    SemesterGradeRosterForm)
+from .academics import (EXAM_FIELDS, MANUAL_GRADE_LABELS, absence_summary, attendance_totals, course_points,
+                        course_weeks, current_week, grading_limits, lesson_limit, room_availability,
+                        scheduled_lessons, student_transcript, trend_chart, week_ribbon, weekly_timetable)
+from .forms import CheckInWindowForm, GradeRosterForm, GradingPlanForm, RoomAvailabilityForm, SemesterGradeRosterForm
 from .models import AttendanceRecord, Course, Enrollment, Grade, Lesson, VideoLecture
-from .workspace import account, query_id, workspace_context
+from .search import search_results
+from .workspace import LESSON_ROUTES, account, query_id, workspace_context
 
 
 def statistics(statuses):
@@ -32,14 +33,16 @@ def statistics(statuses):
 
 
 def teacher_module(request, person, section):
+    """Course page without a lesson: the teacher picks the week in the lesson menu."""
     context = workspace_context(person, "teacher", section)
     course_id = query_id(request, "course")
     course = get_object_or_404(context["courses"], pk=course_id) if course_id else context["courses"].first()
-    if course is not None:
-        lesson_id = query_id(request, "lesson")
-        lesson = get_object_or_404(course.lessons, pk=lesson_id) if lesson_id else course.lessons.first()
-        if lesson is not None:
-            return redirect({"check_in": "lesson_check_in", "grades": "lesson_grades"}[section], lesson_id=lesson.pk)
+    lesson_id = query_id(request, "lesson")
+    if lesson_id is not None:
+        if course is None:
+            raise Http404
+        lesson = get_object_or_404(course.lessons, pk=lesson_id)
+        return redirect(LESSON_ROUTES[section], lesson_id=lesson.pk)
     context = workspace_context(person, "teacher", section, course)
     return render(request, f"{section}.html", context)
 
@@ -75,7 +78,8 @@ def student_context(request, person, section):
 def welcome(request):
     if request.user.is_authenticated:
         return redirect("dashboard")
-    return render(request, "welcome.html")
+    week = current_week()
+    return render(request, "welcome.html", {"academic_week": week, "ribbon": week_ribbon(week)})
 
 
 @login_required
@@ -83,6 +87,11 @@ def welcome(request):
 def dashboard(request):
     person, role = account(request.user, allow_manager=True)
     context = workspace_context(person, role, "dashboard")
+    hour = timezone.localtime().hour
+    context.update(greeting="morning" if 5 <= hour < 12 else "afternoon" if 12 <= hour < 18 else "evening",
+                   ribbon=week_ribbon(context["academic_week"]))
+    query = request.GET.get("q", "").strip()[:120]
+    context.update(search_query=query, search_results=search_results(person, role, query) if query else [])
     if role == "manager":
         return render(request, "dashboard.html", context)
     now = timezone.localtime()
@@ -99,8 +108,8 @@ def dashboard(request):
             due_at__gte=timezone.now(), due_at__lte=timezone.now() + timedelta(days=7),
         ).exclude(submissions__enrollment__student=person).select_related('course')[:10]
     if role == "student":
-        enrollments = list(attendance_totals(Enrollment.objects.filter(student=person)
-                           .exclude(enrollment_status=Enrollment.Status.WITHDRAWN)
+        enrollments = list(attendance_totals(Enrollment.objects.filter(student=person,
+                                                                       enrollment_status=Enrollment.Status.ACTIVE)
                            .select_related("course__grading_plan")).order_by("course__course_code"))
         progress = course_points(enrollments)
         context["course_cards"] = [
@@ -108,6 +117,7 @@ def dashboard(request):
              "absence": absence_summary(enrollment.absent, enrollment.marked)}
             for enrollment in enrollments
         ]
+        context["trend"] = trend_chart(student_transcript(person)[2])
     return render(request, "dashboard.html", context)
 
 
@@ -166,17 +176,18 @@ def transcript(request):
     if role != "student":
         raise PermissionDenied
     context = workspace_context(person, role, "transcript")
-    context["semesters"], context["gpa"] = student_transcript(person)
+    context["semesters"], context["gpa"], trend = student_transcript(person)
+    rows = [row for semester in context["semesters"] for row in semester["rows"]]
+    context.update(trend=trend_chart(trend), total_credits=sum(row["course"].credits for row in rows),
+                   course_count=len(rows))
     return render(request, "transcript.html", context)
 
 
 @login_required
-@require_http_methods(["GET", "POST"])
+@require_GET
 def attendance(request):
     person, role = account(request.user)
     if role == "student":
-        if request.method == "POST":
-            return HttpResponseNotAllowed(["GET"])
         return render(request, "student.html", student_context(request, person, "attendance"))
 
     context = workspace_context(person, role, "attendance")
@@ -184,47 +195,28 @@ def attendance(request):
     lesson_id = query_id(request, "lesson")
     course = get_object_or_404(context["courses"], pk=course_id) if course_id else context["courses"].first()
     if lesson_id is not None:
-        if request.method != "GET" or course is None:
+        if course is None:
             raise Http404
         lesson = get_object_or_404(course.lessons, pk=lesson_id)
         return redirect("lesson_attendance", lesson_id=lesson.pk)
-
-    today = timezone.localdate()
-    try:
-        selected_date = parse_date(request.GET["date"]) if "date" in request.GET else today
-    except ValueError:
-        selected_date = None
-    if selected_date is None:
-        raise Http404(_("Invalid date."))
     if course is None:
-        if request.method == "POST":
-            raise Http404
         return render(request, "teacher.html", context)
 
+    # All 15 weekly lessons already exist. Nothing opens automatically: the teacher picks a lesson,
+    # or a date to jump to that day's lesson.
     context = workspace_context(person, role, "attendance", course)
-    lessons = course.lessons.filter(lesson_date=selected_date)
-    context.update(attendance_date=selected_date, lessons=course.lessons.all())
-    if request.method == "POST":
-        if selected_date != today:
-            return HttpResponseBadRequest(_("A new attendance lesson can only be added for today."))
-        form = LessonForm(request.POST)
-        if not form.is_valid():
-            context["lesson_form"] = form
-            return render(request, "teacher.html", context, status=400)
-        with transaction.atomic():
-            locked_course = get_object_or_404(Course.objects.select_for_update(), pk=course.pk, teacher=person)
-            lesson = locked_course.lessons.filter(lesson_date=today).first()
-            if lesson is None:
-                lesson = form.save(commit=False)
-                lesson.course, lesson.lesson_date = locked_course, today
-                lesson.save()
-        return redirect("lesson_attendance", lesson_id=lesson.pk)
-
-    lesson = lessons.first()
-    if lesson is not None:
-        return redirect("lesson_attendance", lesson_id=lesson.pk)
-    if selected_date == today:
-        context["lesson_form"] = LessonForm()
+    context["attendance_date"] = timezone.localdate()
+    if "date" in request.GET:
+        try:
+            selected_date = parse_date(request.GET["date"])
+        except ValueError:
+            selected_date = None
+        if selected_date is None:
+            raise Http404(_("Invalid date."))
+        lesson = course.lessons.filter(lesson_date=selected_date).order_by("lesson_id").first()
+        if lesson is not None:
+            return redirect("lesson_attendance", lesson_id=lesson.pk)
+        context.update(attendance_date=selected_date, no_lesson_on_date=True)
     return render(request, "teacher.html", context)
 
 
@@ -261,7 +253,9 @@ def final_grades(request, course_id):
         plan = getattr(course, "grading_plan", None)
         if plan is None:
             has_videos = VideoLecture.objects.filter(lesson__course=course).exists()
-            plan_form = GradingPlanForm(request.POST if posting else None, has_videos=has_videos)
+            weekly_lessons = course.lessons.filter(kind=Lesson.Kind.LESSON).count()
+            plan_form = GradingPlanForm(request.POST if posting else None, has_videos=has_videos,
+                                        weekly_lessons=weekly_lessons)
             if posting and plan_form.is_valid():
                 plan = plan_form.save(commit=False)
                 plan.course = course
@@ -302,7 +296,8 @@ def final_grades(request, course_id):
     context.update(
         grade_form=form, grade_revision=revision,
         grade_columns=[{"label": label, "maximum": getattr(plan, component)} for component, label in MANUAL_GRADE_LABELS.items()],
-        plan=plan, grade_column_count=5 + bool(plan.assignments) + bool(plan.videos),
+        plan=plan, limits=grading_limits(course),
+        grade_column_count=3 + len(MANUAL_GRADE_LABELS) + bool(plan.assignments) + bool(plan.videos),
         grade_rows=[{"enrollment": e, "points": progress[e.pk],
                      "fields": [form[f"grade_{e.pk}_{component}"] for component in MANUAL_GRADE_LABELS]} for e in enrollments],
     )
@@ -376,18 +371,27 @@ def teacher_context(person, lesson, section="attendance", window_form=None, grad
         marks = {enrollment_id: status for enrollment_id, status, _ in marks_data}
         rows = [{"enrollment": e, "status": marks.get(e.pk, "")} for e in enrollments]
         context.update({"rows": rows, "stats": statistics(row["status"] for row in rows),
-                        "attendance_date": lesson.lesson_date, "lessons": lesson.course.lessons.all(),
+                        "attendance_date": lesson.lesson_date,
                         "revision": roster_revision(lesson, marks_data)})
     else:
-        grade_data = list(Grade.objects.filter(lesson=lesson).order_by("enrollment_id").values_list(
-            "enrollment_id", "score", "recorded_at",
-        ))
+        limit = lesson_limit(lesson, grading_limits(lesson.course))
+        grade_data = lesson_score_data(lesson, enrollments)
         if grade_form is None:
-            grade_form = GradeRosterForm(enrollments, scores={pk: score for pk, score, _ in grade_data})
-        context.update({"grade_form": grade_form,
+            grade_form = GradeRosterForm(enrollments, scores={row[0]: row[1] for row in grade_data}, max_score=limit)
+        context.update({"grade_form": grade_form, "grade_limit": limit, "exam_lesson": lesson.kind in EXAM_FIELDS,
                         "grade_rows": [{"enrollment": e, "field": grade_form[f"grade_{e.pk}"]} for e in enrollments],
                         "grade_revision": grade_roster_revision(enrollments, grade_data)})
     return context
+
+
+def lesson_score_data(lesson, enrollments):
+    """Scores shown on a lesson's grade page. Midterm and endterm scores live on the enrollment."""
+    exam_field = EXAM_FIELDS.get(lesson.kind)
+    if exam_field:
+        return sorted((e.pk, getattr(e, f"{exam_field}_score")) for e in enrollments)
+    return list(Grade.objects.filter(lesson=lesson).order_by("enrollment_id").values_list(
+        "enrollment_id", "score", "recorded_at",
+    ))
 
 
 @login_required
@@ -438,9 +442,7 @@ def lesson_grades(request, lesson_id):
         enrollments = list(Enrollment.objects.select_for_update().filter(
             course=lesson.course, enrollment_status=Enrollment.Status.ACTIVE,
         ).select_related("student").order_by("student__full_name"))
-        grades = list(Grade.objects.filter(lesson=lesson).order_by("enrollment_id").values_list(
-            "enrollment_id", "score", "recorded_at",
-        ))
+        grades = lesson_score_data(lesson, enrollments)
         expected = {f"grade_{e.pk}" for e in enrollments}
         submitted = {key for key in request.POST if key.startswith("grade_")}
         if submitted != expected or any(len(request.POST.getlist(key)) != 1 for key in expected):
@@ -448,13 +450,18 @@ def lesson_grades(request, lesson_id):
         if request.POST.get("revision") != grade_roster_revision(enrollments, grades):
             messages.error(request, _("Grades changed while you were editing. Review the latest scores and save again."))
             return render(request, "grades.html", teacher_context(person, lesson, "grades"), status=409)
-        form = GradeRosterForm(enrollments, request.POST)
+        limit = lesson_limit(lesson, grading_limits(lesson.course))
+        form = GradeRosterForm(enrollments, request.POST, max_score=limit)
         if not form.is_valid():
-            messages.error(request, _("Grades were not saved. Enter whole numbers from 0 to 100."))
+            messages.error(request, _("Grades were not saved. Enter whole numbers from 0 to %(max)s.") % {"max": limit})
             return render(request, "grades.html", teacher_context(person, lesson, "grades", grade_form=form), status=400)
+        exam_field = EXAM_FIELDS.get(lesson.kind)
         for enrollment in enrollments:
             score = form.cleaned_data[f"grade_{enrollment.pk}"]
-            if score is None:
+            if exam_field:
+                setattr(enrollment, f"{exam_field}_score", score)
+                enrollment.save(update_fields=[f"{exam_field}_score"])
+            elif score is None:
                 Grade.objects.filter(enrollment=enrollment, lesson=lesson).delete()
             else:
                 Grade.objects.update_or_create(enrollment=enrollment, lesson=lesson, defaults={"score": score})
@@ -470,6 +477,7 @@ def journal(request):
     courses = context["courses"]
     course_id = query_id(request, "course")
     student_id = query_id(request, "student") if role == "teacher" else None
+    lesson_id = query_id(request, "lesson")
     course = get_object_or_404(courses, pk=course_id) if course_id else courses.first()
     context = workspace_context(person, role, "journal", course)
     if course is None:
@@ -482,7 +490,16 @@ def journal(request):
         selected = get_object_or_404(enrollments, student_id=student_id)
         enrollments = enrollments.filter(pk=selected.pk)
     enrollments = list(enrollments.order_by("student__full_name"))
-    lessons = list(course.lessons.order_by("lesson_date", "lesson_id"))
+    weeks = course_weeks(course)
+    lessons = weeks
+    selected_lesson = None
+    if lesson_id is not None:
+        # Choosing a lesson shows only that lesson.
+        selected_lesson = next((item for item in weeks if item.pk == lesson_id), None)
+        if selected_lesson is None:
+            raise Http404(_("Invalid selection."))
+        lessons = [selected_lesson]
+    limits = grading_limits(course)
     marks = {(a.enrollment_id, a.lesson_id): a for a in AttendanceRecord.objects.filter(enrollment__in=enrollments)}
     grades = {(g.enrollment_id, g.lesson_id): g.score for g in Grade.objects.filter(enrollment__in=enrollments)}
     rows = []
@@ -491,15 +508,19 @@ def journal(request):
         for lesson in lessons:
             key = (enrollment.pk, lesson.pk)
             mark = marks.get(key)
-            cells.append({"lesson": lesson, "status": mark.status if mark else "",
-                          "label": mark.get_status_display() if mark else _("Unmarked"), "score": grades.get(key)})
-        scores = [cell["score"] for cell in cells if cell["score"] is not None]
-        rows.append({"enrollment": enrollment, "cells": cells, "graded": len(scores),
-                     "average": sum(scores) / len(scores) if scores else None,
+            exam_field = EXAM_FIELDS.get(lesson.kind)
+            score = getattr(enrollment, f"{exam_field}_score") if exam_field else grades.get(key)
+            cells.append({"lesson": lesson, "status": mark.status if mark else "", "limit": lesson_limit(lesson, limits),
+                          "label": mark.get_status_display() if mark else _("Unmarked"), "score": score})
+        graded = [cell for cell in cells if cell["score"] is not None]
+        rows.append({"enrollment": enrollment, "cells": cells, "graded": len(graded),
+                     "earned": sum(cell["score"] for cell in graded) if graded else None,
+                     "possible": sum(cell["limit"] for cell in graded),
                      "absence": absence_summary(sum(cell["status"] == AttendanceRecord.Status.ABSENT for cell in cells),
                                                 sum(bool(cell["status"]) for cell in cells)),
                      "stats": statistics(cell["status"] for cell in cells)})
-    context.update({"lessons": lessons, "journal_rows": rows, "selected_student": selected,
+    context.update({"lessons": weeks, "shown_lessons": lessons, "lesson": selected_lesson, "journal_rows": rows,
+                    "selected_student": selected, "limits": limits,
                     "personal_journal": role == "student" or selected is not None})
     return render(request, "journal.html", context)
 
