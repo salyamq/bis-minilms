@@ -2,16 +2,19 @@
 {% load i18n l10n %}
 {% block content %}
 <section class="dashboard-intro">
-  <span class="course-code">{% if role == 'teacher' %}{% translate "Teacher workspace" %}{% elif role == 'student' %}{% translate "Student workspace" %}{% else %}{% translate "Manager workspace" %}{% endif %}</span>
-  <h2>{% blocktranslate with name=person.full_name %}Welcome, {{ name }}{% endblocktranslate %}</h2>
+  <svg class="intro-ornament" aria-hidden="true"><use href="#i-ornament"/></svg>
+  <div class="intro-text">
+    <span class="eyebrow">{% if role == 'teacher' %}{% translate "Teacher workspace" %}{% elif role == 'student' %}{% translate "Student workspace" %}{% else %}{% translate "Manager workspace" %}{% endif %}</span>
+    <h2>{% if greeting == 'morning' %}{% blocktranslate with name=person.full_name %}Good morning, {{ name }}{% endblocktranslate %}{% elif greeting == 'afternoon' %}{% blocktranslate with name=person.full_name %}Good afternoon, {{ name }}{% endblocktranslate %}{% else %}{% blocktranslate with name=person.full_name %}Good evening, {{ name }}{% endblocktranslate %}{% endif %}</h2>
+    <p class="muted">{% if academic_week %}{% blocktranslate with week=academic_week %}Academic week {{ week }} of 15{% endblocktranslate %}{% else %}{% translate "Overview" %}{% endif %}</p>
+    {% include 'week_ribbon.html' %}
+  </div>
   <div class="dashboard-actions">
     {% if role == 'manager' %}
     <a class="button" href="{% url 'admin_panel' %}">{% translate "Admin panel" %}</a>
     <a class="button secondary" href="{% url 'news' %}">{% translate "News" %}</a>
     <a class="button secondary" href="{% url 'fluorography' %}">{% translate "Fluorography" %}</a>
     {% else %}
-    <a class="button secondary" href="{% url 'videos' %}">{% translate "Video lessons" %}</a>
-    <a class="button secondary" href="{% url 'assignments' %}">{% translate "Assignments" %}</a>
     {% if role == 'teacher' %}
     <a class="button" href="{% url 'attendance' %}">{% translate "Take attendance" %}</a>
     <a class="button secondary" href="{% url 'grades' %}">{% translate "Grades" %}</a>
@@ -19,13 +22,53 @@
     <a class="button" href="{% url 'check_in' %}">{% translate "Check-in" %}</a>
     <a class="button secondary" href="{% url 'transcript' %}">{% translate "Transcript" %}</a>
     {% endif %}
+    <a class="button secondary" href="{% url 'videos' %}">{% translate "Video lessons" %}</a>
+    <a class="button secondary" href="{% url 'assignments' %}">{% translate "Assignments" %}</a>
     {% endif %}
   </div>
 </section>
+
+<section class="panel search-panel" id="search" aria-labelledby="search-title">
+  <div class="search-head">
+    <h2 id="search-title"><svg class="icon" aria-hidden="true"><use href="#i-search"/></svg>{% translate "Search" %}</h2>
+    <span class="info-tip" tabindex="0" aria-describedby="search-tip"><svg class="icon" aria-hidden="true"><use href="#i-info"/></svg><span class="tip-bubble" role="tooltip" id="search-tip">{% if role == 'manager' %}{% translate "Search finds news by title or text." %}{% else %}{% translate "Search finds news, assignments, video lessons and course materials that you can open. Try “SQL” or “Databases”." %}{% endif %}</span></span>
+  </div>
+  <form class="search-form" method="get" role="search" action="{% url 'dashboard' %}#search">
+    <label class="sr-only" for="search-query">{% translate "Search" %}</label>
+    <input id="search-query" name="q" type="search" maxlength="120" value="{{ search_query }}" required
+           placeholder="{% if role == 'manager' %}{% translate 'Search news' %}{% else %}{% translate 'News, assignments, video lessons, materials…' %}{% endif %}"
+           title="{% if role == 'manager' %}{% translate 'Search finds news by title or text.' %}{% else %}{% translate 'Search finds news, assignments, video lessons and course materials that you can open. Try “SQL” or “Databases”.' %}{% endif %}">
+    <button class="button" type="submit">{% translate "Search" %}</button>
+    {% if search_query %}<a class="button secondary" href="{% url 'dashboard' %}">{% translate "Clear" %}</a>{% endif %}
+  </form>
+  {% if search_query %}
+  <div class="search-results">
+    {% for title, items in search_results %}
+    <div class="search-group">
+      <h3>{{ title }} <span class="count">{{ items|length }}</span></h3>
+      <ul class="result-list">{% for label, url in items %}<li><a class="text-link" href="{{ url }}">{{ label }}</a></li>{% endfor %}</ul>
+    </div>
+    {% empty %}
+    <p class="muted">{% translate "No matching results." %}</p>
+    {% endfor %}
+  </div>
+  {% endif %}
+</section>
+
 {% if role != 'manager' %}
+<div class="dashboard-grid">
+  {% if role == 'student' %}
+  <section class="panel trend-panel">{% include 'gpa_trend.html' %}</section>
+  {% endif %}
+  <section class="table-card upcoming-card">
+    <div class="table-heading"><h2><svg class="icon" aria-hidden="true"><use href="#i-calendar"/></svg>{% translate "Upcoming lessons" %}</h2><a class="text-link" href="{% url 'schedule' %}">{% translate "View schedule" %} →</a></div>
+    {% include 'schedule_table.html' with entries=upcoming %}
+  </section>
+</div>
+
 {% if role == 'student' and course_cards %}
 <section class="course-progress" aria-labelledby="course-progress-title">
-  <h2 id="course-progress-title">{% translate "Semester progress" %}</h2>
+  <h2 id="course-progress-title" class="section-title">{% translate "Semester progress" %}</h2>
   <div class="learning-grid">
     {% for card in course_cards %}
     {% with course=card.enrollment.course points=card.points absence=card.absence %}
@@ -58,12 +101,8 @@
 </section>
 {% endif %}
 {% if notifications or deadlines %}<div class="learning-grid dashboard-updates">
-{% if notifications %}<section class="panel learning-panel stack"><h2>{% translate "Notifications" %}</h2><ul class="notification-list">{% for notification in notifications %}<li><form method="post" action="{% url 'notification_read' notification.pk %}">{% csrf_token %}<button type="submit">{{ notification.text }}</button><small class="muted">{{ notification.created_at }}</small></form></li>{% endfor %}</ul></section>{% endif %}
-{% if deadlines %}<section class="panel learning-panel stack"><h2>{% translate "Due in the next 7 days" %}</h2><ul class="notification-list">{% for assignment in deadlines %}<li><a class="text-link" href="{% url 'assignment_detail' assignment.pk %}">{{ assignment.title }}</a><small class="muted">{{ assignment.course.course_code }} · {{ assignment.due_at }}</small></li>{% endfor %}</ul></section>{% endif %}
+{% if notifications %}<section class="panel learning-panel stack"><h2><svg class="icon" aria-hidden="true"><use href="#i-bell"/></svg>{% translate "Notifications" %}</h2><ul class="notification-list">{% for notification in notifications %}<li><form method="post" action="{% url 'notification_read' notification.pk %}">{% csrf_token %}<button type="submit">{{ notification.text }}</button><small class="muted">{{ notification.created_at }}</small></form></li>{% endfor %}</ul></section>{% endif %}
+{% if deadlines %}<section class="panel learning-panel stack"><h2><svg class="icon" aria-hidden="true"><use href="#i-task"/></svg>{% translate "Due in the next 7 days" %}</h2><ul class="notification-list">{% for assignment in deadlines %}<li><a class="text-link" href="{% url 'assignment_detail' assignment.pk %}">{{ assignment.title }}</a><small class="muted">{{ assignment.course.course_code }} · {{ assignment.due_at }}</small></li>{% endfor %}</ul></section>{% endif %}
 </div>{% endif %}
-<section class="table-card">
-  <div class="table-heading"><h2>{% translate "Upcoming lessons" %}</h2><a class="text-link" href="{% url 'schedule' %}">{% translate "View schedule" %}</a></div>
-  {% include 'schedule_table.html' with entries=upcoming %}
-</section>
 {% endif %}
 {% endblock %}

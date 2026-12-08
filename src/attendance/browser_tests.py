@@ -1,6 +1,7 @@
 """Run with manage.py test attendance.browser_tests and Playwright installed."""
 import os
 from datetime import date
+from secrets import token_urlsafe
 from tempfile import TemporaryDirectory
 
 from django.contrib.auth import get_user_model
@@ -13,7 +14,7 @@ from .models import Course, Enrollment, Lesson, Manager, Student, Teacher
 
 
 class CampusBrowserTests(StaticLiveServerTestCase):
-    password = 'browser-test-password'
+    password = token_urlsafe(12)
 
     @classmethod
     def setUpClass(cls):
@@ -31,7 +32,7 @@ class CampusBrowserTests(StaticLiveServerTestCase):
             profiles[username] = model.objects.create(user=user, full_name=username.title(), email=f'{username}@example.com')
         course = Course.objects.create(course_code='BROWSER', course_title='Browser Test Course',
                                        teacher=profiles['teacher'], semester='Fall')
-        Lesson.objects.create(course=course, lesson_date=timezone.localdate(), topic='Browser test lesson', room='100')
+        self.lesson = Lesson.objects.create(course=course, lesson_date=timezone.localdate(), topic='Browser test lesson', room='100')
         Enrollment.objects.create(student=profiles['student'], course=course, enrolled_on=date(2026, 9, 1))
         self.course_id = str(course.pk)
         self.page_errors = []
@@ -75,7 +76,7 @@ class CampusBrowserTests(StaticLiveServerTestCase):
             'name': 'sample.pdf', 'mimeType': 'application/pdf', 'buffer': b'%PDF-1.7\nTest document',
         })
         page.get_by_role('button', name='Send for review').click()
-        expect(page.get_by_text('Awaiting review', exact=True)).to_be_visible()
+        expect(page.locator('#fluorography').get_by_text('Awaiting review', exact=True)).to_be_visible()
 
     def test_news_publication_and_role_visibility(self):
         teacher = self.signed_in_page('teacher')
@@ -102,6 +103,7 @@ class CampusBrowserTests(StaticLiveServerTestCase):
     def test_mobile_certificate_upload_review_and_resubmission(self):
         student = self.signed_in_page('student', mobile=True)
         self.open_section(student, 'Profile')
+        student.get_by_role('tab', name='Fluorography').click()
         expect(student.get_by_role('heading', name='Fluorography', exact=True)).to_be_visible()
         self.upload(student)
         expect(student.get_by_role('button', name='Send for review')).to_have_count(0)
@@ -120,7 +122,7 @@ class CampusBrowserTests(StaticLiveServerTestCase):
         manager.get_by_role('button', name='Save review').click()
         expect(manager.get_by_text('Returned for correction', exact=True)).to_be_visible()
         student.reload()
-        expect(student.get_by_text('Please upload a clearer copy.')).to_be_visible()
+        expect(student.locator('#fluorography').get_by_text('Please upload a clearer copy.')).to_be_visible()
         self.upload(student)
         manager.get_by_role('link', name='Back to student certificates').click()
         manager.get_by_role('link', name='Review certificate').click()
@@ -128,8 +130,9 @@ class CampusBrowserTests(StaticLiveServerTestCase):
         manager.get_by_role('button', name='Save review').click()
         expect(manager.get_by_text('Accepted', exact=True)).to_be_visible()
         student.reload()
-        expect(student.get_by_text('Current', exact=True)).to_be_visible()
-        expect(student.get_by_text('Returned for correction', exact=True)).to_be_visible()
+        expect(student.locator('#fluorography').get_by_text('Current', exact=True)).to_be_visible()
+        student.get_by_role('tab', name='Submission history').click()
+        expect(student.locator('#history').get_by_text('Returned for correction', exact=True)).to_be_visible()
 
     def test_localized_mobile_navigation_and_dark_theme(self):
         page = self.signed_in_page('student', mobile=True)
@@ -142,12 +145,15 @@ class CampusBrowserTests(StaticLiveServerTestCase):
         page.locator('#language').select_option('kk')
         expect(page.get_by_role('heading', name='Жаңалықтар', exact=True)).to_be_visible()
         page.get_by_role('link', name='Профиль', exact=True).click()
+        page.get_by_role('tab', name='Флюорография').click()
         expect(page.get_by_role('heading', name='Флюорография', exact=True)).to_be_visible()
         self.assertTrue(page.evaluate('document.documentElement.scrollWidth <= innerWidth'))
 
     def test_existing_attendance_and_student_journal_navigation(self):
         teacher = self.signed_in_page('teacher')
         self.open_section(teacher, 'Attendance')
+        expect(teacher.get_by_role('heading', name='Choose a lesson')).to_be_visible()
+        teacher.locator('#lesson-select').select_option(str(self.lesson.pk))
         group = teacher.get_by_role('group', name='Attendance for Student')
         group.get_by_text('Present', exact=True).click()
         teacher.get_by_role('button', name='Save attendance').click()

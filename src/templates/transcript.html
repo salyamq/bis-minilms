@@ -1,17 +1,37 @@
 {% extends 'base.html' %}
 {% load i18n %}
 {% block content %}
-<div class="journal-summary"><div><h2>{{ person.full_name }}</h2></div><div class="journal-average"><span>{% translate "Cumulative GPA" %}</span><strong>{{ gpa|floatformat:2|default:'—' }}</strong></div></div>
+<section class="panel transcript-hero">
+  <div class="transcript-meta">
+    <span>{% translate "Full name" %}: <strong>{{ person.full_name }}</strong></span>
+    <span>ID: <strong class="mono">{{ request.user.username }}</strong></span>
+    <span>{% translate "Courses" %}: <strong>{{ course_count }}</strong></span>
+  </div>
+  <div class="transcript-summary">
+    <div class="gpa-block">
+      <span>{% if gpa is not None %}{% translate "Cumulative GPA" %}{% else %}{% translate "Current GPA" %}{% endif %}</span>
+      <strong>{% if gpa is not None %}{{ gpa|floatformat:2 }}{% elif trend %}{{ trend.latest|floatformat:2 }}{% else %}—{% endif %}</strong>
+      {% if gpa is None and trend %}<small class="muted">{% translate "In progress: calculated from points recorded so far" %}</small>{% endif %}
+    </div>
+    <div class="transcript-trend">{% include 'gpa_trend.html' %}</div>
+    <div class="transcript-totals">
+      <div><span>{% translate "Total credits" %}</span><strong>{{ total_credits }}</strong></div>
+      <div><span>{% translate "Semesters" %}</span><strong>{{ semesters|length }}</strong></div>
+    </div>
+  </div>
+</section>
 {% for semester in semesters %}
 <section class="table-card transcript-term">
   <div class="table-heading"><h2>{{ semester.name }}</h2><span class="muted">{% translate "Semester GPA" %} <strong>{{ semester.gpa|floatformat:2|default:'—' }}</strong></span></div>
   <div class="table-scroll"><table>
-    <thead><tr><th scope="col">{% translate "Course" %}</th><th scope="col">{% translate "Credits" %}</th><th scope="col">{% translate "Final score / 100" %}</th><th scope="col">{% translate "Letter grade" %}</th><th scope="col">GPA / 4.00</th></tr></thead>
+    <thead><tr><th scope="col">{% translate "Code" %}</th><th scope="col">{% translate "Course" %}</th><th scope="col">{% translate "Credits" %}</th><th scope="col">{% translate "Final score / 100" %}</th><th scope="col">{% translate "Letter grade" %}</th><th scope="col">GPA / 4.00</th></tr></thead>
     <tbody>{% for row in semester.rows %}<tr>
-      <th scope="row"><strong>{{ row.course.course_code }} · {{ row.course.course_title }}</strong></th>
-      <td>{{ row.course.credits }}</td><td>{{ row.score|floatformat:'-2'|default:'—' }}</td>
-      <td>{{ row.letter|default_if_none:'—' }}{% include 'absence_warning.html' with absence=row.absence %}</td>
-      <td>{{ row.points|floatformat:2|default:'—' }}</td>
+      <td class="mono">{{ row.course.course_code }}</td>
+      <th scope="row"><strong>{{ row.course.course_title }}</strong></th>
+      <td>{{ row.course.credits }}</td>
+      <td>{% if row.score is not None %}{{ row.score|floatformat:'-2' }}{% elif row.current %}{{ row.current.percent|floatformat:'-1' }}%<small>{% blocktranslate with earned=row.current.earned possible=row.current.possible %}{{ earned }} of {{ possible }} points so far{% endblocktranslate %}</small>{% else %}—{% endif %}</td>
+      <td>{% if row.letter %}<span class="letter">{{ row.letter }}</span>{% elif row.current %}<span class="letter in-progress">{{ row.current.letter }}</span><small>{% translate "In progress" %}</small>{% else %}—{% endif %}{% include 'absence_warning.html' with absence=row.absence %}</td>
+      <td>{% if row.points is not None %}{{ row.points|floatformat:2 }}{% elif row.current %}{{ row.current.points|floatformat:2 }}{% else %}—{% endif %}</td>
     </tr>{% endfor %}</tbody>
   </table></div>
 </section>

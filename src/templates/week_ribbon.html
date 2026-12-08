@@ -1,0 +1,7 @@
+{% load i18n %}
+<div class="week-ribbon-wrap">
+  <div class="week-ribbon" role="img" aria-label="{% if academic_week %}{% blocktranslate with week=academic_week %}Academic week {{ week }} of 15{% endblocktranslate %}{% else %}{% translate "Semester: 15 weeks" %}{% endif %}">
+    {% for item in ribbon %}<span class="seg {{ item.state }}{% if item.exam %} exam{% endif %}" title="{% translate 'Week' %} {{ item.number }}"></span>{% endfor %}
+  </div>
+  <div class="ribbon-legend"><span>{% translate "Week" %} 1</span><span class="mark">◆ {% translate "Midterm" %} · 8</span><span class="mark">◆ {% translate "Endterm" %} · 15</span></div>
+</div>

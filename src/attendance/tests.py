@@ -1,5 +1,6 @@
 from datetime import date, time, timedelta
 from decimal import Decimal
+from secrets import token_urlsafe
 from unittest.mock import patch
 
 from django.contrib.auth import get_user_model
@@ -12,11 +13,14 @@ from django.utils import timezone
 
 from .models import AttendanceRecord, Course, CourseGradingPlan, Enrollment, Grade, Lesson, Schedule, Student, Teacher
 
+TEST_PASSWORD = token_urlsafe(12)
+NEW_PASSWORD = token_urlsafe(12)
+
 
 class AttendanceTests(TestCase):
     @classmethod
     def setUpTestData(cls):
-        cls.teacher_user = get_user_model().objects.create_user("teacher", password="test-pass")
+        cls.teacher_user = get_user_model().objects.create_user("teacher", password=TEST_PASSWORD)
         cls.teacher = Teacher.objects.create(user=cls.teacher_user, full_name="Учитель", email="t@example.com")
         cls.other_teacher = Teacher.objects.create(
             user=get_user_model().objects.create_user("other-teacher"), full_name="Другой учитель", email="ot@example.com",
@@ -25,7 +29,7 @@ class AttendanceTests(TestCase):
         cls.other_course = Course.objects.create(course_code="OTHER", course_title="Другой курс", teacher=cls.other_teacher, semester="Осень")
         cls.lesson = Lesson.objects.create(course=cls.course, lesson_date=date(2026, 11, 2), topic="Связи", room="302")
         cls.other_lesson = Lesson.objects.create(course=cls.other_course, lesson_date=date(2026, 11, 2), topic="Чужая тема", room="204")
-        cls.student_user = get_user_model().objects.create_user("student", password="test-pass")
+        cls.student_user = get_user_model().objects.create_user("student", password=TEST_PASSWORD)
         cls.student = Student.objects.create(user=cls.student_user, full_name="Первый ученик", email="s@example.com")
         cls.other_student = Student.objects.create(
             user=get_user_model().objects.create_user("other-student"), full_name="Второй ученик", email="os@example.com",
@@ -42,9 +46,9 @@ class AttendanceTests(TestCase):
         self.client.force_login(self.teacher_user)
 
     def test_login_and_logout(self):
-        self.assertContains(self.client.get("/"), "Your courses in one place")
+        self.assertContains(self.client.get("/"), "Everything in one place")
         self.assertRedirects(self.client.get(reverse("dashboard")), "/login/?next=/cabinet/")
-        response = self.client.post("/login/", {"username": "teacher", "password": "test-pass"})
+        response = self.client.post("/login/", {"username": "teacher", "password": TEST_PASSWORD})
         self.assertRedirects(response, reverse("dashboard"))
         self.assertEqual(self.client.get("/logout/").status_code, 405)
         self.assertRedirects(self.client.post("/logout/"), "/login/")
@@ -343,7 +347,7 @@ class JournalTests(TestCase):
         cls.journal_url = reverse("journal")
         cls.grades_url = reverse("lesson_grades", args=[cls.lesson.pk])
 
-    def grade_payload(self, first="80", second="0"):
+    def grade_payload(self, first="20", second="0"):
         response = self.client.get(self.grades_url)
         return {"revision": response.context["grade_revision"],
                 f"grade_{self.enrollment.pk}": first, f"grade_{self.other_enrollment.pk}": second}
@@ -387,25 +391,36 @@ class JournalTests(TestCase):
         for params in ({"course": "invalid"}, {"student": "invalid"}):
             self.assertEqual(self.client.get(self.journal_url, params).status_code, 404)
 
-    def test_average_includes_zero_and_excludes_ungraded_lessons(self):
+    def test_points_include_zero_and_exclude_ungraded_lessons(self):
         second = Lesson.objects.create(course=self.course, lesson_date=date(2026, 11, 3), topic="Second", room="1")
         Lesson.objects.create(course=self.course, lesson_date=date(2026, 11, 4), topic="Ungraded", room="1")
-        Grade.objects.create(enrollment=self.enrollment, lesson=self.lesson, score=80)
+        Grade.objects.create(enrollment=self.enrollment, lesson=self.lesson, score=8)
         Grade.objects.create(enrollment=self.enrollment, lesson=second, score=0)
         self.client.force_login(self.student_user)
         row = self.client.get(self.journal_url).context["journal_rows"][0]
-        self.assertEqual(row["average"], 40)
-        self.assertEqual(row["graded"], 2)
-        Grade.objects.filter(score=80).delete()
-        self.assertContains(self.client.get(self.journal_url), "<strong>0.0</strong>", html=True)
+        # Three weekly lessons share the suggested 26 lesson points: 8 points each.
+        self.assertEqual([cell["limit"] for cell in row["cells"]], [8, 8, 8])
+        self.assertEqual((row["earned"], row["possible"], row["graded"]), (8, 16, 2))
+        Grade.objects.filter(score=8).delete()
+        self.assertEqual(self.client.get(self.journal_url).context["journal_rows"][0]["earned"], 0)
         Grade.objects.all().delete()
-        self.assertIsNone(self.client.get(self.journal_url).context["journal_rows"][0]["average"])
+        self.assertIsNone(self.client.get(self.journal_url).context["journal_rows"][0]["earned"])
         self.assertContains(self.client.get(self.journal_url), "<strong>—</strong>", html=True)
+
+    def test_choosing_a_lesson_shows_only_that_lesson(self):
+        second = Lesson.objects.create(course=self.course, lesson_date=date(2026, 11, 9), topic="Second week", room="1")
+        for user in (self.student_user, self.teacher_user):
+            self.client.force_login(user)
+            response = self.client.get(self.journal_url, {"course": self.course.pk, "lesson": second.pk})
+            self.assertEqual([lesson.pk for lesson in response.context["shown_lessons"]], [second.pk])
+            self.assertEqual(len(response.context["lessons"]), 2)
+            self.assertTrue(all(len(row["cells"]) == 1 for row in response.context["journal_rows"]))
+            self.assertEqual(self.client.get(self.journal_url, {"course": self.course.pk, "lesson": self.other_lesson.pk}).status_code, 404)
 
     def test_teacher_creates_updates_and_clears_scores_without_changing_attendance(self):
         self.client.force_login(self.teacher_user)
         AttendanceRecord.objects.create(enrollment=self.enrollment, lesson=self.lesson, status="Absent")
-        for first, second in (("80", "0"), ("100", "45"), ("", "")):
+        for first, second in (("20", "0"), ("26", "15"), ("", "")):
             response = self.client.post(self.grades_url, self.grade_payload(first, second))
             self.assertRedirects(response, self.grades_url)
             if first:
@@ -417,16 +432,16 @@ class JournalTests(TestCase):
 
     def test_invalid_scores_do_not_partially_save_and_remain_visible(self):
         self.client.force_login(self.teacher_user)
-        Grade.objects.create(enrollment=self.enrollment, lesson=self.lesson, score=60)
-        for invalid in ("101", "-1", "1.5", "text"):
+        Grade.objects.create(enrollment=self.enrollment, lesson=self.lesson, score=6)
+        for invalid in ("27", "-1", "1.5", "text"):
             with self.subTest(score=invalid):
-                response = self.client.post(self.grades_url, self.grade_payload("90", invalid))
+                response = self.client.post(self.grades_url, self.grade_payload("20", invalid))
                 self.assertEqual(response.status_code, 400)
-                self.assertEqual(Grade.objects.get().score, 60)
+                self.assertEqual(Grade.objects.get().score, 6)
                 self.assertContains(response, "data-unsaved", status_code=400)
                 fields = response.context["grade_rows"]
                 self.assertTrue(any(row["field"].errors for row in fields))
-                self.assertEqual(next(row["field"].value() for row in fields if row["enrollment"] == self.enrollment), "90")
+                self.assertEqual(next(row["field"].value() for row in fields if row["enrollment"] == self.enrollment), "20")
 
     def test_incomplete_forged_and_duplicate_fields_are_rejected(self):
         self.client.force_login(self.teacher_user)
@@ -441,10 +456,10 @@ class JournalTests(TestCase):
     def test_stale_or_missing_revision_cannot_overwrite_grades(self):
         self.client.force_login(self.teacher_user)
         stale = self.grade_payload()
-        Grade.objects.create(enrollment=self.enrollment, lesson=self.lesson, score=60)
-        for payload in (stale, {f"grade_{self.enrollment.pk}": "90", f"grade_{self.other_enrollment.pk}": ""}):
+        Grade.objects.create(enrollment=self.enrollment, lesson=self.lesson, score=6)
+        for payload in (stale, {f"grade_{self.enrollment.pk}": "9", f"grade_{self.other_enrollment.pk}": ""}):
             self.assertEqual(self.client.post(self.grades_url, payload).status_code, 409)
-            self.assertEqual(Grade.objects.get().score, 60)
+            self.assertEqual(Grade.objects.get().score, 6)
 
     def test_only_course_teacher_can_write_grades_and_post_and_csrf_are_required(self):
         from django.test import Client
@@ -461,7 +476,7 @@ class JournalTests(TestCase):
         self.assertEqual(Grade.objects.count(), 0)
 
     def test_inactive_students_keep_history_but_cannot_be_graded(self):
-        Grade.objects.create(enrollment=self.other_enrollment, lesson=self.lesson, score=90)
+        Grade.objects.create(enrollment=self.other_enrollment, lesson=self.lesson, score=9)
         self.client.force_login(self.teacher_user)
         stale = self.grade_payload()
         self.other_enrollment.enrollment_status = "Completed"
@@ -536,19 +551,25 @@ class PageSeparationTests(TestCase):
         self.lesson.refresh_from_db()
         self.assertIsNone(self.lesson.check_in_opens_at)
 
-    def test_module_navigation_keeps_selected_lesson(self):
+    def test_sections_wait_for_the_teacher_to_choose_a_lesson(self):
         self.client.force_login(self.teacher_user)
         second = Lesson.objects.create(course=self.course, lesson_date=date(2026, 11, 3), topic="Second", room="1")
         for entry, detail in (("attendance", "lesson_attendance"), ("check_in", "lesson_check_in"), ("grades", "lesson_grades")):
-            self.assertRedirects(self.client.get(reverse(entry), {"course": self.course.pk, "lesson": self.lesson.pk}),
-                                 reverse(detail, args=[self.lesson.pk]))
+            response = self.client.get(reverse(entry), {"course": self.course.pk})
+            self.assertEqual(response.status_code, 200)
+            self.assertContains(response, "Choose a lesson")
+            self.assertIsNone(response.context["lesson"])
+            self.assertRedirects(self.client.get(reverse(entry), {"course": self.course.pk, "lesson": second.pk}),
+                                 reverse(detail, args=[second.pk]))
             response = self.client.get(reverse(detail, args=[self.lesson.pk]))
             for target in ("lesson_attendance", "lesson_check_in", "lesson_grades"):
                 self.assertContains(response, f'href="{reverse(target, args=[self.lesson.pk])}"')
-            selection = {"course": self.course.pk}
-            if entry == "attendance":
-                selection["date"] = second.lesson_date.isoformat()
-            self.assertRedirects(self.client.get(reverse(entry), selection), reverse(detail, args=[second.pk]))
+            # The sidebar keeps the course but never opens a lesson by itself.
+            self.assertContains(response, f'href="{reverse(entry)}?course={self.course.pk}"')
+        response = self.client.get(reverse("attendance"), {"course": self.course.pk, "date": second.lesson_date.isoformat()})
+        self.assertRedirects(response, reverse("lesson_attendance", args=[second.pk]))
+        response = self.client.get(reverse("attendance"), {"course": self.course.pk, "date": "2026-11-20"})
+        self.assertContains(response, "There is no lesson on")
 
     def test_student_check_in_is_separate_from_attendance_and_journal(self):
         self.lesson.check_in_opens_at = timezone.now() - timedelta(minutes=1)
@@ -587,8 +608,7 @@ class PageSeparationTests(TestCase):
         for route in ("attendance", "check_in", "grades", "journal"):
             self.assertEqual(self.client.get(reverse(route), {"course": "wrong"}).status_code, 404)
         Lesson.objects.filter(course=self.course).delete()
-        self.assertContains(self.client.get(reverse("attendance")), "Add a lesson for today")
-        for route in ("check_in", "grades"):
+        for route in ("attendance", "check_in", "grades"):
             self.assertContains(self.client.get(reverse(route)), "No lessons yet")
         self.course.delete()
         for route in ("attendance", "check_in", "grades", "journal"):
@@ -597,74 +617,79 @@ class PageSeparationTests(TestCase):
 
 class DemoDataTests(TestCase):
     @patch("attendance.management.commands.seed_demo.timezone.localdate", return_value=date(2026, 11, 12))
-    def test_recurring_lessons_cover_current_month_and_a_month_ahead(self, localdate):
+    def test_each_demo_course_has_fifteen_weekly_lessons_with_midterm_and_endterm(self, localdate):
         call_command("seed_demo", verbosity=0)
-        for code, weekdays in (("BIS101", (1, 3)), ("DB102", (0, 2, 4))):
+        for code, weekday, starts_at, room in (("BIS101", 1, time(10), "302"), ("DB102", 3, time(11), "204")):
             course = Course.objects.get(course_code=code)
-            expected = {date(2026, 11, 1) + timedelta(days=offset) for offset in range(43)
-                        if (date(2026, 11, 1) + timedelta(days=offset)).weekday() in weekdays}
-            actual = set(course.lessons.filter(lesson_date__gte=date(2026, 11, 1)).values_list("lesson_date", flat=True))
-            self.assertTrue(expected.issubset(actual))
+            lessons = list(course.lessons.order_by("lesson_date").select_related("schedule"))
+            self.assertEqual(len(lessons), 15)
+            self.assertEqual(lessons[0].lesson_date, date(2026, 9, 7) + timedelta(days=weekday))
+            self.assertTrue(all(lesson.lesson_date.weekday() == weekday for lesson in lessons))
+            self.assertEqual([b.lesson_date - a.lesson_date for a, b in zip(lessons, lessons[1:])], [timedelta(weeks=1)] * 14)
+            self.assertEqual([lesson.kind for lesson in lessons].count("lesson"), 13)
+            self.assertEqual(lessons[7].kind, "midterm")
+            self.assertEqual(lessons[14].kind, "endterm")
+            self.assertTrue(all(lesson.schedule.starts_at == starts_at and lesson.room == room for lesson in lessons))
+            plan = course.grading_plan
+            self.assertEqual(plan.lessons % 13, 0)
+            self.assertEqual(plan.lessons + plan.midterm_one + plan.final_exam + plan.assignments + plan.videos, 100)
             future = course.lessons.filter(lesson_date__gte=date(2026, 11, 12))
-            self.assertGreaterEqual(future.count(), 9)
-            self.assertFalse(future.filter(schedule__isnull=True).exists())
             self.assertFalse(AttendanceRecord.objects.filter(lesson__in=future).exists())
             self.assertFalse(Grade.objects.filter(lesson__in=future).exists())
-        lesson = Lesson.objects.get(course__course_code="BIS101", lesson_date=date(2026, 11, 12))
-        self.client.force_login(get_user_model().objects.get(username="teacher"))
-        self.assertRedirects(self.client.get(reverse("attendance")), reverse("lesson_attendance", args=[lesson.pk]))
-        response = self.client.get(reverse("lesson_attendance", args=[lesson.pk]))
-        self.assertContains(response, "Dec. 10, 2026")
+            past = course.lessons.filter(lesson_date__lt=date(2026, 11, 12), kind="lesson")
+            self.assertTrue(AttendanceRecord.objects.filter(lesson__in=past).exists())
+            self.assertFalse(Grade.objects.filter(lesson__in=past, score__gt=plan.lessons // 13).exists())
+        self.assertEqual(Lesson.objects.filter(course__course_code__in=["BIS101", "DB102"]).count(), 30)
 
     @patch("attendance.management.commands.seed_demo.timezone.localdate", return_value=date(2026, 11, 12))
-    def test_every_demo_week_has_the_same_courses_times_and_rooms(self, localdate):
+    def test_transcript_shows_a_gpa_trend_by_semester(self, localdate):
         call_command("seed_demo", verbosity=0)
-        expected = [
-            (0, "DB102", time(11), time(11, 50), "204"),
-            (1, "BIS101", time(10), time(10, 50), "302"),
-            (2, "DB102", time(11), time(11, 50), "204"),
-            (3, "BIS101", time(10), time(10, 50), "302"),
-            (4, "DB102", time(11), time(11, 50), "204"),
-        ]
-        for offset in range(8):
-            monday = date(2026, 10, 19) + timedelta(weeks=offset)
-            entries = Schedule.objects.select_related("lesson__course").filter(
-                lesson__lesson_date__range=(monday, monday + timedelta(days=6)),
-            ).order_by("lesson__lesson_date", "starts_at")
-            self.assertEqual([
-                (entry.lesson.lesson_date.weekday(), entry.lesson.course.course_code,
-                 entry.starts_at, entry.ends_at, entry.lesson.room) for entry in entries
-            ], expected)
-        self.assertEqual(Lesson.objects.count(), 40)
-        self.assertFalse(Lesson.objects.filter(schedule__isnull=True).exists())
-        self.assertFalse(Lesson.objects.filter(topic__in=[
-            "Scheduled seminar", "Practical workshop", "Introduction to the course", "Data models and relationships",
-        ]).exists())
+        self.client.force_login(get_user_model().objects.get(username="student"))
+        response = self.client.get(reverse("transcript"))
+        self.assertEqual([semester["name"] for semester in response.context["semesters"]],
+                         ["Spring 2025", "Fall 2025", "Spring 2026", "Fall 2026"])
+        points = response.context["trend"]["points"]
+        self.assertEqual([point["label"] for point in points], ["Spring 2025", "Fall 2025", "Spring 2026", "Fall 2026"])
+        self.assertEqual([point["in_progress"] for point in points], [False, False, False, True])
+        self.assertIsNotNone(response.context["gpa"])
+        dashboard = self.client.get(reverse("dashboard"))
+        self.assertEqual([card["enrollment"].course.course_code for card in dashboard.context["course_cards"]], ["BIS101", "DB102"])
+        self.assertEqual(len(dashboard.context["trend"]["points"]), 4)
 
-    def test_repeated_seed_preserves_marks_and_passwords(self):
+    def test_old_demo_layout_is_replaced_once(self):
+        teacher = Teacher.objects.create(user=get_user_model().objects.create_user("teacher"), full_name="Aliya Seitova",
+                                         email="teacher@example.com")
+        course = Course.objects.create(course_code="BIS101", course_title="Information Systems", teacher=teacher,
+                                       semester="Fall 2026")
+        for offset in range(30):
+            course.lessons.create(lesson_date=date(2026, 10, 19) + timedelta(days=offset), topic="Old", room="302")
+        call_command("seed_demo", verbosity=0)
+        self.assertEqual(course.lessons.count(), 15)
+        self.assertFalse(course.lessons.filter(topic="Old").exists())
+        ids = set(course.lessons.values_list("pk", flat=True))
+        call_command("seed_demo", verbosity=0)
+        self.assertEqual(ids, set(course.lessons.values_list("pk", flat=True)))
+
+    @patch("attendance.management.commands.seed_demo.timezone.localdate", return_value=date(2026, 11, 12))
+    def test_repeated_seed_preserves_marks_and_passwords(self, localdate):
         call_command("seed_demo", verbosity=0)
         lesson = Lesson.objects.filter(course__course_code="BIS101").first()
         enrollment = Enrollment.objects.filter(course=lesson.course).first()
         mark = AttendanceRecord.objects.create(enrollment=enrollment, lesson=lesson, status="Absent")
         grade = Grade.objects.create(enrollment=enrollment, lesson=lesson, score=73)
         user = get_user_model().objects.get(username="student")
-        user.set_password("changed-pass")
+        user.set_password(NEW_PASSWORD)
         user.save()
-        counts = (Course.objects.count(), Lesson.objects.count(), AttendanceRecord.objects.count())
+        counts = (Course.objects.count(), Lesson.objects.count(), AttendanceRecord.objects.count(), Grade.objects.count())
         call_command("seed_demo", verbosity=0)
         mark.refresh_from_db()
         grade.refresh_from_db()
         user.refresh_from_db()
         self.assertEqual(mark.status, "Absent")
         self.assertEqual(grade.score, 73)
-        self.assertTrue(user.check_password("changed-pass"))
-        self.assertEqual(counts, (Course.objects.count(), Lesson.objects.count(), AttendanceRecord.objects.count()))
-
-    @patch("attendance.management.commands.seed_demo.timezone.localdate", return_value=date(2026, 11, 16))
-    def test_demo_horizon_includes_the_whole_last_week(self, localdate):
-        call_command("seed_demo", verbosity=0)
-        self.assertTrue(Lesson.objects.filter(course__course_code="DB102", lesson_date=date(2026, 12, 18)).exists())
-        self.assertEqual(Lesson.objects.filter(lesson_date__range=(date(2026, 12, 14), date(2026, 12, 20))).count(), 5)
+        self.assertTrue(user.check_password(NEW_PASSWORD))
+        self.assertEqual(counts, (Course.objects.count(), Lesson.objects.count(), AttendanceRecord.objects.count(),
+                                  Grade.objects.count()))
 
 
 class ReleaseTests(TestCase):
@@ -672,24 +697,17 @@ class ReleaseTests(TestCase):
     def setUpTestData(cls):
         AttendanceTests.setUpTestData.__func__(cls)
 
-    def test_teacher_can_create_today_once_and_pick_a_lesson_on_another_date(self):
-        today = date(2026, 11, 6)
+    def test_attendance_no_longer_adds_lessons_and_lists_every_lesson(self):
         self.client.force_login(self.teacher_user)
         url = reverse("attendance")
-        with patch("attendance.views.timezone.localdate", return_value=today):
-            self.assertContains(self.client.get(url), 'value="2026-11-06"')
-            self.assertEqual(self.client.post(url, {"topic": "Today"}).status_code, 400)
-            self.assertFalse(self.course.lessons.filter(lesson_date=today).exists())
-            data = {"topic": "Today's lesson", "room": "302"}
-            response = self.client.post(url, data)
-            lesson = self.course.lessons.get(lesson_date=today)
-            detail = reverse("lesson_attendance", args=[lesson.pk])
-            self.assertRedirects(response, detail)
-            self.assertRedirects(self.client.post(url, data), detail)
-            self.assertRedirects(self.client.get(url), detail)
-            self.assertEqual(self.client.post(url + "?date=2026-11-05", data).status_code, 400)
+        with patch("attendance.views.timezone.localdate", return_value=date(2026, 11, 6)):
+            response = self.client.get(url)
+            self.assertContains(response, 'value="2026-11-06"')
+            self.assertNotContains(response, "Add lesson")
+            self.assertEqual(self.client.post(url, {"topic": "Today", "room": "302"}).status_code, 405)
+        self.assertEqual(self.course.lessons.count(), 1)
         second = Lesson.objects.create(course=self.course, lesson_date=self.lesson.lesson_date, topic="Second", room="2")
-        response = self.client.get(url, {"date": self.lesson.lesson_date.isoformat()}, follow=True)
+        response = self.client.get(url, {"course": self.course.pk})
         self.assertContains(response, f'<option value="{self.lesson.pk}"')
         self.assertContains(response, f'<option value="{second.pk}"')
         self.assertEqual(self.client.get(url, {"date": "2026-02-30"}).status_code, 404)
@@ -739,8 +757,8 @@ class ReleaseTests(TestCase):
 
     def test_language_picker_persists_and_translates_both_workspaces(self):
         for code, welcome, attendance in [
-            ("ru", "Все курсы в одном месте", "Посещаемость"),
-            ("kk", "Барлық курстар бір жерде", "Сабаққа қатысу"),
+            ("ru", "Всё в одном месте", "Посещаемость"),
+            ("kk", "Бәрі бір жерде", "Сабаққа қатысу"),
         ]:
             self.client.logout()
             self.client.post(reverse("set_language"), {"language": code, "next": "/"})
@@ -751,17 +769,19 @@ class ReleaseTests(TestCase):
             self.assertContains(self.client.get(self.url), attendance)
 
     def test_grading_plan_and_component_scores_respect_limits_and_preserve_older_grades(self):
-        Grade.objects.create(enrollment=self.enrollment, lesson=self.lesson, score=77)
+        Grade.objects.create(enrollment=self.enrollment, lesson=self.lesson, score=7)
         Enrollment.objects.filter(pk=self.enrollment.pk).update(final_score=82)
         self.client.force_login(self.teacher_user)
         url = reverse("final_grades", args=[self.course.pk])
         self.assertContains(self.client.get(url), "Course grading plan")
-        plan = {"save_plan": "1", "midterm_one": 20, "midterm_two": 20, "assignments": 0, "final_exam": 50}
+        plan = {"save_plan": "1", "lessons": 20, "midterm_one": 20, "assignments": 0, "final_exam": 50}
         self.assertEqual(self.client.post(url, plan).status_code, 400)
         self.assertFalse(CourseGradingPlan.objects.exists())
         plan["final_exam"] = 60
         self.assertRedirects(self.client.post(url, plan), url)
         response = self.client.get(url)
+        self.assertEqual(response.context["limits"]["per_lesson"], 20)
+        self.assertEqual(response.context["grade_rows"][0]["points"]["components"]["lessons"]["score"], 7)
         data = {key: "" for key in response.context["grade_form"].fields}
         data.update(revision=response.context["grade_revision"])
         data[f"grade_{self.enrollment.pk}_midterm_one"] = 21
@@ -774,11 +794,44 @@ class ReleaseTests(TestCase):
         self.enrollment.refresh_from_db()
         self.assertEqual(self.enrollment.midterm_one_score, 0)
         self.assertEqual(self.enrollment.final_score, 82)
-        self.assertEqual(Grade.objects.get().score, 77)
+        self.assertEqual(Grade.objects.get().score, 7)
         self.assertEqual(self.client.post(url, data).status_code, 409)
         self.assertEqual(self.client.get(reverse("final_grades", args=[self.other_course.pk])).status_code, 404)
         self.client.force_login(self.student_user)
         self.assertEqual(self.client.get(url).status_code, 403)
+
+    def test_weekly_points_must_split_evenly(self):
+        Lesson.objects.create(course=self.course, lesson_date=date(2026, 11, 9), topic="Week 2", room="1")
+        Lesson.objects.create(course=self.course, lesson_date=date(2026, 11, 16), topic="Week 3", room="1")
+        self.client.force_login(self.teacher_user)
+        url = reverse("final_grades", args=[self.course.pk])
+        plan = {"save_plan": "1", "lessons": 25, "midterm_one": 20, "assignments": 25, "final_exam": 30}
+        response = self.client.post(url, plan)
+        self.assertEqual(response.status_code, 400)
+        self.assertContains(response, "Use a multiple of 3", status_code=400)
+        plan.update(lessons=24, assignments=26)
+        self.assertRedirects(self.client.post(url, plan), url)
+        self.assertEqual(self.client.get(url).context["limits"]["per_lesson"], 8)
+
+    def test_midterm_and_endterm_lessons_store_the_exam_scores(self):
+        midterm = Lesson.objects.create(course=self.course, lesson_date=date(2026, 11, 9), topic="Midterm exam",
+                                        room="1", kind=Lesson.Kind.MIDTERM)
+        CourseGradingPlan.objects.create(course=self.course, lessons=26, midterm_one=20, final_exam=30, assignments=24, videos=0)
+        self.client.force_login(self.teacher_user)
+        url = reverse("lesson_grades", args=[midterm.pk])
+        response = self.client.get(url)
+        self.assertEqual(response.context["grade_limit"], 20)
+        payload = {"revision": response.context["grade_revision"],
+                   f"grade_{self.enrollment.pk}": "21", f"grade_{self.other_enrollment.pk}": ""}
+        self.assertEqual(self.client.post(url, payload).status_code, 400)
+        payload[f"grade_{self.enrollment.pk}"] = "18"
+        self.assertRedirects(self.client.post(url, payload), url)
+        self.enrollment.refresh_from_db()
+        self.assertEqual(self.enrollment.midterm_one_score, 18)
+        self.assertFalse(Grade.objects.filter(lesson=midterm).exists())
+        self.assertEqual(self.client.get(reverse("lesson_grades", args=[self.lesson.pk])).context["grade_limit"], 26)
+        final_page = self.client.get(reverse("final_grades", args=[self.course.pk]))
+        self.assertEqual(final_page.context["grade_form"][f"grade_{self.enrollment.pk}_midterm_one"].initial, 18)
 
     def test_room_availability_uses_all_schedules_and_excludes_the_end_time(self):
         Schedule.objects.create(lesson=self.lesson, starts_at=time(10), ends_at=time(11))
@@ -831,21 +884,21 @@ class ReleaseTests(TestCase):
         grade_list = reverse("api_grades")
         self.assertEqual(self.client.get(grade_list).status_code, 401)
         self.client.force_login(self.teacher_user)
-        for value in (150, -1, 3.5, "90", True):
+        for value in (150, 27, -1, 3.5, "20", True):
             self.assertEqual(self.client.patch(url, {"score": value}, content_type="application/json").status_code, 400)
         self.assertEqual(self.client.patch(url, "{", content_type="application/json").status_code, 400)
-        self.assertEqual(self.client.patch(url, {"score": 87, "extra": 1}, content_type="application/json").status_code, 400)
-        self.assertEqual(self.client.patch(url, "score=87", content_type="text/plain").status_code, 415)
+        self.assertEqual(self.client.patch(url, {"score": 20, "extra": 1}, content_type="application/json").status_code, 400)
+        self.assertEqual(self.client.patch(url, "score=20", content_type="text/plain").status_code, 415)
         self.assertFalse(Grade.objects.exists())
-        self.assertEqual(self.client.patch(url, {"score": 87}, content_type="application/json").json()["score"], 87)
-        self.assertEqual(self.client.patch(url, {"score": 87}, content_type="application/json").status_code, 200)
+        self.assertEqual(self.client.patch(url, {"score": 20}, content_type="application/json").json()["score"], 20)
+        self.assertEqual(self.client.patch(url, {"score": 20}, content_type="application/json").status_code, 200)
         self.assertEqual(Grade.objects.count(), 1)
         Grade.objects.create(lesson=self.lesson, enrollment=self.other_enrollment, score=72)
         other_url = reverse("api_update_grade", args=[self.other_lesson.pk, self.enrollment.pk])
         self.assertEqual(self.client.patch(other_url, {"score": 96}, content_type="application/json").status_code, 404)
         self.client.force_login(self.student_user)
         self.assertEqual(self.client.patch(url, {"score": 99}, content_type="application/json").status_code, 403)
-        self.assertEqual([row["score"] for row in self.client.get(grade_list).json()["results"]], [87])
+        self.assertEqual([row["score"] for row in self.client.get(grade_list).json()["results"]], [20])
 
     def test_api_attendance_preserves_csrf_and_supports_clearing_records(self):
         url = reverse("api_update_attendance", args=[self.lesson.pk, self.enrollment.pk])

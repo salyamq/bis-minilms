@@ -2,13 +2,25 @@
 {% load i18n %}
 {% block title %}{% translate "Welcome" %}{% endblock %}
 {% block body %}
-<main class="public-layout">
-  <header class="public-header"><a class="brand" href="{% url 'welcome' %}">minilms</a>{% include 'preferences.html' %}</header>
-  <section class="welcome-card">
-    <span class="course-code">MiniLMS</span>
-    <h1>{% translate "Your courses in one place" %}</h1>
-    <p>{% translate "Check your schedule, record attendance, and follow academic progress." %}</p>
-    <a class="button" href="{% url 'login' %}">{% translate "Sign in" %}<svg class="icon" aria-hidden="true"><use href="#i-arrow"/></svg></a>
-  </section>
-</main>
+<div class="public-page">
+  <header class="public-header">
+    <a class="brand" href="{% url 'welcome' %}"><svg class="brand-mark" aria-hidden="true"><use href="#i-logo"/></svg><span>MiniLMS<small>{% translate "Learning platform" %}</small></span></a>
+    {% include 'preferences.html' %}
+  </header>
+  <main class="public-layout" id="content">
+    <section class="welcome-hero">
+      <svg class="hero-ornament" aria-hidden="true"><use href="#i-ornament"/></svg>
+      <div class="welcome-copy">
+        <span class="eyebrow">MiniLMS</span>
+        <h1>{% translate "Everything in one place" %}</h1>
+        <p>{% translate "Schedule, attendance, grades, video lessons, assignments and news for students, teachers and managers." %}</p>
+        <a class="button button-large" href="{% url 'login' %}">{% translate "Sign in" %}<svg class="icon" aria-hidden="true"><use href="#i-arrow"/></svg></a>
+      </div>
+      <div class="welcome-week">
+        <span class="eyebrow">{% if academic_week %}{% blocktranslate with week=academic_week %}Academic week {{ week }} of 15{% endblocktranslate %}{% else %}{% translate "Semester: 15 weeks" %}{% endif %}</span>
+        {% include 'week_ribbon.html' %}
+      </div>
+    </section>
+  </main>
+</div>
 {% endblock %}

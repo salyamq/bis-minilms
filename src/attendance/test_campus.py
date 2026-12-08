@@ -1,5 +1,6 @@
 from datetime import date, timedelta
 from pathlib import Path
+from secrets import token_urlsafe
 from tempfile import TemporaryDirectory
 from unittest.mock import patch
 
@@ -13,6 +14,8 @@ from django.urls import reverse
 from django.utils import timezone
 
 from .models import Assignment, Course, Enrollment, FluorographyCertificate, LearningFile, Manager, NewsPost, Student, Teacher
+
+TEST_PASSWORD = token_urlsafe(12)
 
 
 class CampusTests(TestCase):
@@ -118,14 +121,17 @@ class CampusTests(TestCase):
         Assignment.objects.create(course=self.other_course, title='Database restricted', description='Lab', due_at=timezone.now())
         LearningFile.objects.create(course=self.course, title='Database syllabus', original_name='syllabus.pdf', file='course/syllabus.pdf')
         self.login(self.student)
-        response = self.client.get(reverse('search'), {'q': ' DATABASE '})
+        # Search lives in the dashboard; the old address redirects there.
+        self.assertRedirects(self.client.get(reverse('search'), {'q': ' DATABASE '}),
+                             reverse('dashboard') + '?q=DATABASE#search', fetch_redirect_response=False)
+        response = self.client.get(reverse('dashboard'), {'q': ' DATABASE '})
         for title in ['Database fair', 'Database practice', 'Database syllabus']:
             self.assertContains(response, title)
         for title in ['Database private class', 'Database restricted']:
             self.assertNotContains(response, title)
         self.assertEqual(self.client.get(self.news_url, {'post': hidden.pk}).status_code, 404)
         self.login(self.manager)
-        response = self.client.get(reverse('search'), {'q': 'Database'})
+        response = self.client.get(reverse('dashboard'), {'q': 'Database'})
         self.assertContains(response, 'Database fair')
         self.assertNotContains(response, 'Database practice')
 
@@ -278,7 +284,7 @@ class CampusTests(TestCase):
         self.assertEqual(client.post(reverse('fluorography_review', args=[1]), {'status': 'approved'}).status_code, 403)
 
     def test_demo_manager_flag_preserves_existing_unrelated_account(self):
-        get_user_model().objects.create_user('manager', password='existing-password')
+        get_user_model().objects.create_user('manager', password=TEST_PASSWORD)
         with self.assertRaises(CommandError):
             call_command('seed_demo', with_demo_manager=True)
         self.assertFalse(Manager.objects.filter(user__username='manager').exists())

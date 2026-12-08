@@ -14,10 +14,14 @@ from django.core.management.base import CommandError
 from django.test import Client, TestCase, override_settings
 from django.urls import reverse
 from django.utils import timezone
+from secrets import token_urlsafe
 
 from .models import (AccountSettings, Assignment, AttendanceRecord, Course, Enrollment, LearningFile, Lesson,
                      Notification, QuizAttempt, QuizQuestion, Student, Submission, Teacher,
                      VideoLecture, VideoProgress)
+
+TEST_PASSWORD = token_urlsafe(12)
+NEW_PASSWORD = token_urlsafe(12)
 
 
 class LearningAcceptanceTests(TestCase):
@@ -33,11 +37,11 @@ class LearningAcceptanceTests(TestCase):
     @classmethod
     def setUpTestData(cls):
         users = get_user_model()
-        cls.teacher_user = users.objects.create_user('learning-teacher', password='test-pass')
+        cls.teacher_user = users.objects.create_user('learning-teacher', password=TEST_PASSWORD)
         cls.teacher = Teacher.objects.create(user=cls.teacher_user, full_name='Learning Teacher', email='teacher@learn.test')
         cls.stranger_user = users.objects.create_user('stranger')
         cls.stranger = Teacher.objects.create(user=cls.stranger_user, full_name='Other Teacher', email='other@learn.test')
-        cls.student_user = users.objects.create_user('learning-student', password='test-pass')
+        cls.student_user = users.objects.create_user('learning-student', password=TEST_PASSWORD)
         cls.student = Student.objects.create(user=cls.student_user, full_name='Learning Student', email='student@learn.test')
         cls.peer_user = users.objects.create_user('peer')
         cls.peer = Student.objects.create(user=cls.peer_user, full_name='Peer', email='peer@learn.test')
@@ -83,13 +87,20 @@ class LearningAcceptanceTests(TestCase):
         second_answer = Submission.objects.create(assignment=second_assignment, enrollment=self.enrollment, text="Done")
         self.login('teacher')
         grade_url = reverse('final_grades', args=[self.course.pk])
-        plan = {'save_plan': '1', 'midterm_one': 15, 'midterm_two': 15, 'assignments': 20, 'final_exam': 40, 'videos': 10}
+        # Two weekly lessons share 20 points (10 each).
+        plan = {'save_plan': '1', 'lessons': 20, 'midterm_one': 15, 'assignments': 20, 'final_exam': 35, 'videos': 10}
         self.assertEqual(self.client.post(grade_url, {**plan, 'assignments': 30, 'videos': 0}).status_code, 400)
+        self.assertEqual(self.client.post(grade_url, {**plan, 'lessons': 21, 'final_exam': 34}).status_code, 400)
         self.assertRedirects(self.client.post(grade_url, plan), grade_url)
+        lesson_url = reverse('lesson_grades', args=[self.video.lesson_id])
+        lesson_page = self.client.get(lesson_url)
+        self.assertEqual(lesson_page.context['grade_limit'], 10)
+        self.assertRedirects(self.client.post(lesson_url, {'revision': lesson_page.context['grade_revision'],
+            f'grade_{self.enrollment.pk}': '10', f'grade_{self.peer_enrollment.pk}': ''}), lesson_url)
         page = self.client.get(grade_url)
         data = {key: '' for key in page.context['grade_form'].fields}
         data.update(revision=page.context['grade_revision'])
-        for component, score in {'midterm_one': 15, 'midterm_two': 12, 'final_exam': 32}.items():
+        for component, score in {'midterm_one': 15, 'final_exam': 32}.items():
             data[f'grade_{self.enrollment.pk}_{component}'] = score
         self.assertRedirects(self.client.post(grade_url, data), grade_url)
         self.assertFalse(self.client.get(grade_url).context['grade_rows'][0]['points']['ready'])
@@ -106,12 +117,15 @@ class LearningAcceptanceTests(TestCase):
         card = self.client.get(reverse('dashboard')).context['course_cards'][0]
         self.assertEqual(card['points']['automatic_maximum'], 10)
         self.assertEqual(card['points']['teacher_maximum'], 90)
+        self.assertEqual(card['points']['components']['lessons']['score'], Decimal('10'))
         self.assertEqual(card['points']['components']['assignments']['score'], Decimal('18'))
         self.assertEqual(card['points']['components']['videos']['score'], Decimal('5'))
-        self.assertEqual(card['points']['total'], Decimal('82'))
+        self.assertEqual(card['points']['total'], Decimal('80'))
         self.assertTrue(card['points']['ready'])
         report = self.client.get(reverse('transcript'))
-        self.assertEqual(report.context['semesters'][0]['rows'][0]['score'], Decimal('82'))
+        self.assertEqual(report.context['semesters'][0]['rows'][0]['score'], Decimal('80'))
+        self.assertEqual(report.context['trend']['latest'], Decimal('3.00'))
+        self.assertFalse(report.context['trend']['latest_in_progress'])
 
     def test_video_test_warns_at_30_percent_and_remains_available(self):
         for index in range(10):
@@ -409,19 +423,19 @@ class LearningAcceptanceTests(TestCase):
     def test_17_settings_password_notifications_and_deadlines(self):
         self.login()
         settings = reverse('settings')
-        self.assertContains(self.client.get(settings), '0.2.0')
+        self.assertContains(self.client.get(settings), '0.3.0')
         self.assertContains(self.client.get(reverse('dashboard')), 'Due in the next 7 days')
         self.client.post(settings, {'action': 'notifications'})
         preferences = AccountSettings.objects.get()
         self.assertFalse(preferences.notify_assignments)
         self.assertNotContains(self.client.get(reverse('dashboard')), 'Due in the next 7 days')
         self.assertEqual(self.client.post(settings, {'action': 'password', 'old_password': 'wrong',
-            'new_password1': 'Fresh-secure-2026!', 'new_password2': 'Fresh-secure-2026!'}).status_code, 400)
-        self.assertEqual(self.client.post(settings, {'action': 'password', 'old_password': 'test-pass',
-            'new_password1': 'Fresh-secure-2026!', 'new_password2': 'Fresh-secure-2026!'}).status_code, 302)
+            'new_password1': NEW_PASSWORD, 'new_password2': NEW_PASSWORD}).status_code, 400)
+        self.assertEqual(self.client.post(settings, {'action': 'password', 'old_password': TEST_PASSWORD,
+            'new_password1': NEW_PASSWORD, 'new_password2': NEW_PASSWORD}).status_code, 302)
         self.assertEqual(self.client.get(settings).status_code, 200)
         self.student_user.refresh_from_db()
-        self.assertTrue(self.student_user.check_password('Fresh-secure-2026!'))
+        self.assertTrue(self.student_user.check_password(NEW_PASSWORD))
         notification = Notification.objects.create(user=self.student_user, text='Grade', url=reverse('assignments'))
         self.assertRedirects(self.client.post(reverse('notification_read', args=[notification.pk])), reverse('assignments'))
         notification.refresh_from_db()
